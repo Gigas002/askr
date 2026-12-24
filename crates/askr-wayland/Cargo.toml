@@ -9,6 +9,12 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+smithay-client-toolkit.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
 
 [lints]
 workspace = true
