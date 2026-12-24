@@ -29,5 +29,6 @@ pub fn forbid_dumps() -> Result<(), AppError> {
         step: "RLIMIT_CORE",
         source: std::io::Error::from(err),
     })?;
+    tracing::debug!("disabled core dumps and ptrace attachment");
     Ok(())
 }

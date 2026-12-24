@@ -234,8 +234,9 @@ Claude Code needs, and Claude Code's editing tools refuse to write through it).
 
 ## 2026-12-24 License: GPL-3.0-only
 
-**Decision**: Workspace licensed under `GPL-3.0-only`, with `GPL-3.0-or-later` allowed in
-`deny.toml` for `zbus-polkit-agent`. **Why**: User selected `GPL-3.0-only` to match sibling
+**Decision**: Workspace licensed under `GPL-3.0-only`, with `GPL-3.0-or-later` and
+`LGPL-2.1-or-later WITH GCC-exception-2.0` allowed in `deny.toml` for `zbus-polkit-agent`
+and its transitive `systemd` / `libsystemd-sys` crates. **Why**: User selected `GPL-3.0-only` to match sibling
 repos (`abar`, `notred`, `rrmj`) and stay directly compatible with `zbus-polkit-agent`
 (`GPL-3.0`) across the workspace without split per-binary licensing. **Alternatives**:
 `GPL-3.0-or-later` or split `MPL-2.0` + `GPL-3.0-only` like `psst`.

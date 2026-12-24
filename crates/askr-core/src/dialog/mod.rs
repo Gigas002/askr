@@ -123,7 +123,7 @@ pub enum DialogCommand {
     Complete(PromptOutcome),
 }
 
-/// Plain text-field view model projected from a [`SecretBuffer`].
+/// Plain text-field view model projected from an input buffer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldViewModel {
     /// Visible text (either bullets `•` when masked or plaintext when revealed/echoed).
