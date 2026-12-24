@@ -17,6 +17,18 @@ fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
+/// Build an isolated command with a cleared environment, preserving `LLVM_PROFILE_FILE`
+/// when running under `cargo llvm-cov` so coverage runs do not litter `default_*.profraw`
+/// files inside `crates/askr/`.
+fn isolated_cmd(bin: &str) -> Command {
+    let mut cmd = Command::new(bin);
+    cmd.env_clear();
+    if let Ok(profile) = std::env::var("LLVM_PROFILE_FILE") {
+        cmd.env("LLVM_PROFILE_FILE", profile);
+    }
+    cmd
+}
+
 #[test]
 fn example_config_parses_and_matches_defaults() {
     let path = workspace_root().join("examples/config.toml");
@@ -43,8 +55,7 @@ fn example_theme_parses_and_matches_defaults() {
 
 #[test]
 fn askr_demo_help_and_version_exit_0() {
-    let help = Command::new(env!("CARGO_BIN_EXE_askr-demo"))
-        .env_clear()
+    let help = isolated_cmd(env!("CARGO_BIN_EXE_askr-demo"))
         .arg("--help")
         .output()
         .unwrap();
@@ -53,8 +64,7 @@ fn askr_demo_help_and_version_exit_0() {
     assert!(stdout.contains("--mode"));
     assert!(stdout.contains("--theme"));
 
-    let version = Command::new(env!("CARGO_BIN_EXE_askr-demo"))
-        .env_clear()
+    let version = isolated_cmd(env!("CARGO_BIN_EXE_askr-demo"))
         .arg("--version")
         .output()
         .unwrap();
@@ -66,8 +76,7 @@ fn askr_demo_help_and_version_exit_0() {
 fn askr_demo_missing_explicit_config_exits_2_and_names_path() {
     let dir = tempfile::tempdir().unwrap();
     let missing = dir.path().join("does-not-exist.toml");
-    let out = Command::new(env!("CARGO_BIN_EXE_askr-demo"))
-        .env_clear()
+    let out = isolated_cmd(env!("CARGO_BIN_EXE_askr-demo"))
         .env("HOME", dir.path())
         .arg("--config")
         .arg(&missing)
@@ -84,8 +93,7 @@ fn askr_demo_typo_in_config_exits_2_and_names_key() {
     let cfg = dir.path().join("config.toml");
     std::fs::write(&cfg, "unknown_option = 123\n").unwrap();
 
-    let out = Command::new(env!("CARGO_BIN_EXE_askr-demo"))
-        .env_clear()
+    let out = isolated_cmd(env!("CARGO_BIN_EXE_askr-demo"))
         .env("HOME", dir.path())
         .arg("--config")
         .arg(&cfg)
@@ -99,8 +107,7 @@ fn askr_demo_typo_in_config_exits_2_and_names_key() {
 #[test]
 fn askr_demo_without_wayland_display_exits_1_with_clear_error() {
     let dir = tempfile::tempdir().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_askr-demo"))
-        .env_clear()
+    let out = isolated_cmd(env!("CARGO_BIN_EXE_askr-demo"))
         .env("HOME", dir.path())
         .arg("--no-config")
         .output()
@@ -113,16 +120,14 @@ fn askr_demo_without_wayland_display_exits_1_with_clear_error() {
 #[cfg(feature = "keyring")]
 #[test]
 fn askr_keyring_help_and_bad_timeout_work() {
-    let help = Command::new(env!("CARGO_BIN_EXE_askr-keyring"))
-        .env_clear()
+    let help = isolated_cmd(env!("CARGO_BIN_EXE_askr-keyring"))
         .arg("--help")
         .output()
         .unwrap();
     assert!(help.status.success());
 
     let dir = tempfile::tempdir().unwrap();
-    let bad = Command::new(env!("CARGO_BIN_EXE_askr-keyring"))
-        .env_clear()
+    let bad = isolated_cmd(env!("CARGO_BIN_EXE_askr-keyring"))
         .env("HOME", dir.path())
         .args(["--no-config", "--timeout", "0"])
         .output()
@@ -134,16 +139,14 @@ fn askr_keyring_help_and_bad_timeout_work() {
 #[cfg(feature = "polkit")]
 #[test]
 fn askr_polkit_help_and_bad_retries_work() {
-    let help = Command::new(env!("CARGO_BIN_EXE_askr-polkit"))
-        .env_clear()
+    let help = isolated_cmd(env!("CARGO_BIN_EXE_askr-polkit"))
         .arg("--help")
         .output()
         .unwrap();
     assert!(help.status.success());
 
     let dir = tempfile::tempdir().unwrap();
-    let bad = Command::new(env!("CARGO_BIN_EXE_askr-polkit"))
-        .env_clear()
+    let bad = isolated_cmd(env!("CARGO_BIN_EXE_askr-polkit"))
         .env("HOME", dir.path())
         .args(["--no-config", "--max-retries", "0"])
         .output()

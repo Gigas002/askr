@@ -22,7 +22,7 @@ Asked (2026-12-24, in the QA selector):
   `oo7-daemon` and `gnome-keyring-daemon`) + Polkit authentication agent (PAM password,
   info/FIDO2 touch wait, retries, multi-user identity selector); no GPG pinentry in v1.
 - **Repository & branch**: `/home/gigas/Documents/repos/askr` bootstrapped from
-  `rust-template` on `main`.
+  `rust-template` on `master`.
 
 Chosen (details in [DECISIONS.md](DECISIONS.md)): five layered crates with three binaries
 in `crates/askr/`; pure `kurbo` vector icons (zero SVG/image deps); in-process layer-shell
