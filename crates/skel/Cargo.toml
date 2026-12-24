@@ -1,0 +1,21 @@
+[package]
+name = "skel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+keywords.workspace = true
+repository.workspace = true
+
+[dependencies]
+skel-app.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[features]
+default = []
+extra = ["skel-app/extra"]
+
+[lints]
+workspace = true

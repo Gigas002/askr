@@ -1,0 +1,18 @@
+[package]
+name = "skel-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "skel's use cases, shared by every frontend"
+keywords.workspace = true
+repository.workspace = true
+
+[dependencies]
+skel-core.workspace = true
+
+[features]
+default = []
+extra = ["skel-core/extra"]
+
+[lints]
+workspace = true

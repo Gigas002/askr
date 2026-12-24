@@ -1,0 +1,14 @@
+[package]
+name = "skel-tui-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "skel's terminal design system: tokens, atoms, molecules; no domain logic"
+keywords.workspace = true
+repository.workspace = true
+
+[dependencies]
+ratatui.workspace = true
+
+[lints]
+workspace = true
