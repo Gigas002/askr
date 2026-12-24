@@ -1,0 +1,13 @@
+[Unit]
+Description=askr Wayland keyring prompter (org.gnome.keyring.SystemPrompter)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/askr-keyring
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

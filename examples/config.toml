@@ -1,0 +1,26 @@
+# askr configuration (~/.config/askr/config.toml)
+# Every key is optional; the values below are the built-in defaults.
+
+# Optional path to a theme.toml file (absolute or relative to ~/.config/askr/).
+# theme = "theme.toml"
+
+# Watchdog timeout in seconds before releasing exclusive keyboard grab (1..=3600).
+timeout_secs = 120
+
+# Log verbosity: "error", "warn", "info", "debug", "trace".
+log_level = "info"
+
+# Optional log file path; omit to log to stderr.
+# log_file = "/tmp/askr.log"
+
+[keyring]
+# D-Bus caller executables permitted to request keyring prompts.
+allowed_callers = ["oo7-daemon", "gnome-keyring-daemon"]
+# Bypass caller executable verification (testing only; keep false in real sessions).
+allow_any_caller = false
+
+[polkit]
+# Maximum PAM authentication attempts before failing (1..=10).
+max_retries = 3
+# D-Bus object path exported for the PolicyKit1 authentication agent.
+object_path = "/org/askr/PolicyKit1/AuthenticationAgent"

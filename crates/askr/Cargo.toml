@@ -6,15 +6,43 @@ license.workspace = true
 description.workspace = true
 keywords.workspace = true
 repository.workspace = true
+publish = false
+
+[[bin]]
+name = "askr-keyring"
+path = "src/bin/askr-keyring/main.rs"
+required-features = ["keyring"]
+
+[[bin]]
+name = "askr-polkit"
+path = "src/bin/askr-polkit/main.rs"
+required-features = ["polkit"]
+
+[[bin]]
+name = "askr-demo"
+path = "src/bin/askr-demo/main.rs"
+
+[features]
+default = ["keyring", "polkit"]
+keyring = ["askr-app/keyring", "dep:tokio"]
+polkit = ["askr-app/polkit", "dep:tokio"]
 
 [dependencies]
 askr-app.workspace = true
+askr-core.workspace = true
+askr-gui-ui.workspace = true
+askr-wayland.workspace = true
+clap.workspace = true
+dirs.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, optional = true }
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-
-[features]
-default = []
 
 [lints]
 workspace = true

@@ -13,4 +13,7 @@ pub mod prompter;
 
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use error::AppError;
-pub use prompter::{CancelToken, ConversationReply, ConversationUi, ConversationUpdate, PromptUi};
+pub use prompter::{
+    CancelToken, ConversationChannel, ConversationReply, ConversationUi, ConversationUpdate,
+    PromptUi,
+};

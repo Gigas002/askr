@@ -132,7 +132,7 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 - [x] 4.1 Implement `askr-app`: `error`, `clock`, `hardening` (`rustix`), `prompter` ports, `keyring` (`zbus 6` `org.gnome.keyring.SystemPrompter`), `polkit` (`zbus-polkit-agent 0.6` PAM conversation & multi-user switching), with unit tests over hand-written fakes.
 
 ### 5. Binaries, config, examples, systemd units (`askr`)
-- [ ] 5.1 Implement `askr` shared frontend (`cli`, `config`, `settings`, `logger`, `error`, `runner`) and `askr-keyring`, `askr-polkit`, `askr-demo` binaries + integration tests + `examples/config.toml`, `examples/theme.toml`, systemd user units, README.
+- [x] 5.1 Implement `askr` shared frontend (`cli`, `config`, `settings`, `logger`, `error`, `runner`) and `askr-keyring`, `askr-polkit`, `askr-demo` binaries + integration tests + `examples/config.toml`, `examples/theme.toml`, systemd user units, README.
 
 ### 6. Verification, audit & release prep
 - [ ] 6.1 Verify release binaries in a scratch `HOME`, run `scripts/stress.sh 20`, audit into `docs/AUDIT.md`, write `CHANGELOG.md`, run full `scripts/gates.sh`.

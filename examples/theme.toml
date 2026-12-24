@@ -1,0 +1,53 @@
+# askr theme (~/.config/askr/theme.toml)
+# Every key is optional; the values below are the built-in defaults.
+
+backdrop = "#00000070"
+card_background = "#121216"
+card_border = "#262630"
+card_border_width = 1.5
+card_radius = 16.0
+card_width = 460.0
+card_padding_x = 28.0
+card_padding_y = 26.0
+section_gap = 18.0
+shadow_color = "#00000088"
+
+text = "#f0f0f2"
+description_text = "#9ea1ab"
+font_family = "NotoSans Nerd Font, Noto Sans, Sans"
+field_font_family = "CaskaydiaCove Nerd Font Mono, DejaVu Sans Mono, Monospace"
+title_size = 22.0
+body_size = 13.5
+field_size = 15.0
+
+icon_background = "#521cffc8"
+icon_color = "#efe8ff"
+
+field_background = "#0d0d10"
+field_focus_background = "#18181f"
+field_border = "#272730"
+field_focus_border = "#7c52ffcc"
+field_placeholder = "#6b6e78"
+field_selection = "#7c52ff60"
+reveal_color = "#888b96"
+
+error_background = "#b01d3638"
+error_text = "#eb7578"
+info_background = "#2d5bff2a"
+info_text = "#a3c1ff"
+
+strength_track = "#272730"
+strength_weak = "#e5484d"
+strength_medium = "#e6b340"
+strength_strong = "#5cc86b"
+
+confirm_background = "#521cffc8"
+confirm_hover = "#6330ffe8"
+confirm_text = "#efe8ff"
+
+cancel_background = "#ffffff0c"
+cancel_hover = "#ffffff1a"
+cancel_text = "#a0a3ad"
+
+hint_key = "#a5a8b2"
+hint_word = "#5a5d66"
