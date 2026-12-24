@@ -16,10 +16,10 @@ and [`polkit-waycrate`](https://github.com/waycrate/polkit-waycrate).
   retries, and multi-user identity switching.
 - **`askr-demo`**: previews all prompt layouts (`unlock`, `new`, `confirm`, `polkit`, `touch`)
   and custom themes on Wayland.
-- **CPU-rendered & lightweight**: `vello_cpu` + `parley` over `wlr-layer-shell` with
-  exclusive keyboard interactivity, HiDPI fractional/integer scaling, clipboard paste
-  (`Ctrl+V`), inline password reveal toggle, password strength bar, and zero idle SHM/GPU
-  memory between prompts.
+- **Minimalist & CPU-rendered**: barebones `tofi-rs`/`abar`-style bordered box and pure
+  typography (`vello_cpu` + `parley`, zero icons/images/shadows) over `wlr-layer-shell`
+  with exclusive keyboard interactivity, HiDPI fractional/integer scaling, clipboard paste
+  (`Ctrl+V`), `Ctrl+R` reveal toggle, and zero idle SHM/GPU memory between prompts.
 - **Hardened**: `PR_SET_DUMPABLE = 0` and `RLIMIT_CORE = 0` via safe `rustix`, zeroized
   secret buffers, watchdog timeout releasing exclusive grabs, `#![forbid(unsafe_code)]`
   workspace-wide.

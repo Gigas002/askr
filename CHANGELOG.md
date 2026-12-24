@@ -17,8 +17,9 @@ All notable changes to this project will be documented in this file.
   `CancelAuthentication`.
 - `askr-demo`: interactive Wayland overlay preview tool (`unlock`, `new`, `confirm`,
   `polkit`, `touch` modes) for verifying prompt layouts and custom themes.
-- Pure-Rust CPU rendering (`askr-gui-ui`) with `vello_cpu` 0.5 and `parley` 0.14, pure
-  vector icons, password reveal toggle, strength meter, and exact pointer hit-testing.
+- Pure-Rust minimalist CPU rendering (`askr-gui-ui`) with `vello_cpu` 0.5 and `parley`
+  0.14: `tofi-rs`/`abar`-style bordered box, pure typography (no icons/images/shadows),
+  `Ctrl+R` password reveal toggle, and exact pointer hit-testing.
 - Wayland platform (`askr-wayland`) on `smithay-client-toolkit` 0.21 with
   `wlr-layer-shell` (`Layer::Overlay`, exclusive keyboard interactivity), double-buffered
   SHM pools, fractional/integer HiDPI scaling, XKB keyboard with repeat, cursor shapes,

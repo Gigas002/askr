@@ -123,7 +123,7 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 - [x] 1.2 Implement `askr-core`: `error`, `secret`, `secret_exchange` (`[sx-aes-1]`), `theme`, `prompt`, `dialog`, `caller` with comprehensive unit tests.
 
 ### 2. Design system (`askr-gui-ui`)
-- [x] 2.1 Implement `askr-gui-ui`: `tokens`, `atoms` (`canvas`, `text`, `shape`, `button`, `field`, `checkbox`, `banner`, `strength`, `hint`), `molecules/card` with in-memory canvas & hit-test tests.
+- [x] 2.1 Implement `askr-gui-ui`: minimalist `tokens`, `atoms` (`canvas`, `frame`, `text`), `molecules/prompt` (pure text + bordered box, zero icons/shadows) with in-memory canvas & hit-test tests.
 
 ### 3. Wayland platform (`askr-wayland`)
 - [x] 3.1 Implement `askr-wayland`: `error`, `event`, `port` (`DisplayPort` + fake), `overlay` (`smithay-client-toolkit` 0.21 layer-shell overlay, SHM pool, HiDPI, XKB keyboard, pointer, cursor shape, clipboard paste, cancel pipe).

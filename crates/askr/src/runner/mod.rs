@@ -13,10 +13,9 @@ use askr_core::{
     DialogCommand, DialogEvent, DialogState, DialogViewModel, HitTarget, KeyCode, Modifiers,
     PasswordStrength, PromptOutcome, PromptSpec, Theme,
 };
-use askr_gui_ui::atoms::strength::StrengthLevel;
 use askr_gui_ui::atoms::text::TextEngine;
-use askr_gui_ui::molecules::card::{
-    CardFieldProps, CardProps, HitId, HitRegion, hit_test, render_card,
+use askr_gui_ui::molecules::prompt::{
+    HitId, HitRegion, PromptFieldProps, PromptProps, hit_test, render_prompt,
 };
 use askr_gui_ui::tokens::ThemeTokens;
 use askr_wayland::{
@@ -33,54 +32,34 @@ mod tests;
 pub fn theme_to_tokens(theme: &Theme) -> ThemeTokens {
     ThemeTokens {
         backdrop: theme.backdrop.to_rgba(),
-        card_background: theme.card_background.to_rgba(),
-        card_border: theme.card_border.to_rgba(),
-        card_border_width: f64::from(theme.card_border_width),
-        card_radius: f64::from(theme.card_radius),
-        card_width: f64::from(theme.card_width),
-        card_padding_x: f64::from(theme.card_padding_x),
-        card_padding_y: f64::from(theme.card_padding_y),
-        section_gap: f64::from(theme.section_gap),
-        shadow_color: theme.shadow_color.to_rgba(),
-        text: theme.text.to_rgba(),
-        description_text: theme.description_text.to_rgba(),
+        background: theme.background.to_rgba(),
+        border_color: theme.border_color.to_rgba(),
+        border_width: f64::from(theme.border_width),
+        outline_color: theme.outline_color.to_rgba(),
+        outline_width: f64::from(theme.outline_width),
+        corner_radius: f64::from(theme.corner_radius),
+        width: f64::from(theme.width),
+        padding_x: f64::from(theme.padding_x),
+        padding_y: f64::from(theme.padding_y),
+        line_gap: f64::from(theme.line_gap),
         font_family: theme.font_family.clone(),
-        field_font_family: theme.field_font_family.clone(),
+        font_size: theme.font_size,
         title_size: theme.title_size,
-        body_size: theme.body_size,
-        field_size: theme.field_size,
-        icon_background: theme.icon_background.to_rgba(),
-        icon_color: theme.icon_color.to_rgba(),
-        field_background: theme.field_background.to_rgba(),
-        field_focus_background: theme.field_focus_background.to_rgba(),
-        field_border: theme.field_border.to_rgba(),
-        field_focus_border: theme.field_focus_border.to_rgba(),
-        field_placeholder: theme.field_placeholder.to_rgba(),
-        field_selection: theme.field_selection.to_rgba(),
-        reveal_color: theme.reveal_color.to_rgba(),
-        error_background: theme.error_background.to_rgba(),
-        error_text: theme.error_text.to_rgba(),
-        info_background: theme.info_background.to_rgba(),
-        info_text: theme.info_text.to_rgba(),
-        strength_track: theme.strength_track.to_rgba(),
-        strength_weak: theme.strength_weak.to_rgba(),
-        strength_medium: theme.strength_medium.to_rgba(),
-        strength_strong: theme.strength_strong.to_rgba(),
-        confirm_background: theme.confirm_background.to_rgba(),
-        confirm_hover: theme.confirm_hover.to_rgba(),
-        confirm_text: theme.confirm_text.to_rgba(),
-        cancel_background: theme.cancel_background.to_rgba(),
-        cancel_hover: theme.cancel_hover.to_rgba(),
-        cancel_text: theme.cancel_text.to_rgba(),
-        hint_key: theme.hint_key.to_rgba(),
-        hint_word: theme.hint_word.to_rgba(),
+        text: theme.text.to_rgba(),
+        muted: theme.muted.to_rgba(),
+        accent: theme.accent.to_rgba(),
+        prompt: theme.prompt.to_rgba(),
+        input: theme.input.to_rgba(),
+        cursor: theme.cursor.to_rgba(),
+        selection: theme.selection.to_rgba(),
+        error: theme.error.to_rgba(),
+        info: theme.info.to_rgba(),
     }
 }
 
 fn to_hit_id(target: HitTarget) -> Option<HitId> {
     match target {
         HitTarget::PrimaryField => Some(HitId::PrimaryField),
-        HitTarget::RevealButton => Some(HitId::RevealButton),
         HitTarget::ConfirmField => Some(HitId::ConfirmField),
         HitTarget::Choice => Some(HitId::Choice),
         HitTarget::IdentityOption(i) => Some(HitId::IdentityOption(i)),
@@ -93,7 +72,6 @@ fn to_hit_id(target: HitTarget) -> Option<HitId> {
 fn from_hit_id(id: Option<HitId>) -> Option<HitTarget> {
     Some(match id? {
         HitId::PrimaryField => HitTarget::PrimaryField,
-        HitId::RevealButton => HitTarget::RevealButton,
         HitId::ConfirmField => HitTarget::ConfirmField,
         HitId::Choice => HitTarget::Choice,
         HitId::IdentityOption(i) => HitTarget::IdentityOption(i),
@@ -106,11 +84,7 @@ fn cursor_for_hit(hit: Option<HitId>) -> CursorKind {
     match hit {
         Some(HitId::PrimaryField | HitId::ConfirmField) => CursorKind::Text,
         Some(
-            HitId::RevealButton
-            | HitId::Choice
-            | HitId::IdentityOption(_)
-            | HitId::CancelButton
-            | HitId::ConfirmButton,
+            HitId::Choice | HitId::IdentityOption(_) | HitId::CancelButton | HitId::ConfirmButton,
         ) => CursorKind::Pointer,
         None => CursorKind::Default,
     }
@@ -140,43 +114,43 @@ fn translate_key(action: KeyAction, modifiers: KeyModifiers) -> DialogEvent {
     }
 }
 
-/// Project a pure [`DialogViewModel`] into design-system [`CardProps`].
+fn strength_tag(strength: Option<PasswordStrength>) -> Option<String> {
+    match strength? {
+        PasswordStrength::Empty => None,
+        PasswordStrength::Weak => Some("[weak]".to_owned()),
+        PasswordStrength::Medium => Some("[medium]".to_owned()),
+        PasswordStrength::Strong => Some("[strong]".to_owned()),
+    }
+}
+
+/// Project a pure [`DialogViewModel`] into design-system [`PromptProps`].
 #[must_use]
-pub fn view_model_to_card_props(vm: &DialogViewModel) -> CardProps {
-    let map_field = |f: &askr_core::dialog::FieldViewModel| CardFieldProps {
+pub fn view_model_to_prompt_props(vm: &DialogViewModel) -> PromptProps {
+    let primary_tag = strength_tag(vm.strength);
+    let map_field = |f: &askr_core::dialog::FieldViewModel, tag: Option<String>| PromptFieldProps {
+        label: f.label.clone(),
         display_text: f.display_text.clone(),
-        placeholder: f.placeholder.clone(),
         cursor: f.cursor,
         all_selected: f.all_selected,
         focused: f.focused,
-        show_reveal: f.show_reveal,
-        revealed: f.revealed,
+        tag,
     };
-    let strength = vm.strength.map(|(ratio, level)| {
-        let lvl = match level {
-            PasswordStrength::Empty => StrengthLevel::Empty,
-            PasswordStrength::Weak => StrengthLevel::Weak,
-            PasswordStrength::Medium => StrengthLevel::Medium,
-            PasswordStrength::Strong => StrengthLevel::Strong,
-        };
-        (ratio, lvl)
-    });
-    CardProps {
+    PromptProps {
         heading: vm.heading.clone(),
         description: vm.description.clone(),
         info_lines: vm.info_lines.clone(),
         error_banner: vm.error_banner.clone(),
-        primary_field: vm.primary_field.as_ref().map(map_field),
-        confirm_field: vm.confirm_field.as_ref().map(map_field),
-        strength,
+        primary_field: vm.primary_field.as_ref().map(|f| map_field(f, primary_tag)),
+        confirm_field: vm.confirm_field.as_ref().map(|f| map_field(f, None)),
         choice: vm.choice.clone(),
         identities: vm.identities.iter().map(|i| i.username.clone()).collect(),
         selected_identity: vm.selected_identity,
         cancel_label: vm.cancel_label.clone(),
+        cancel_focused: vm.cancel_focused,
         confirm_label: vm.confirm_label.clone(),
+        confirm_focused: vm.confirm_focused,
         hovered: vm.hovered.and_then(to_hit_id),
         pressed: vm.pressed.and_then(to_hit_id),
-        hints: vm.hints.clone(),
     }
 }
 
@@ -194,20 +168,32 @@ fn spawn_watchdog(timeout: Duration, cancel: CancelToken) -> mpsc::Sender<()> {
     done_tx
 }
 
-fn repaint<D: DisplayPort>(
-    display: &mut D,
-    engine: &mut TextEngine,
-    tokens: &ThemeTokens,
-    dialog: &DialogState,
+struct PaintState<'a> {
+    engine: &'a mut TextEngine,
+    tokens: &'a ThemeTokens,
+    hidden_char: &'a str,
     size: (u32, u32),
     scale: f64,
+}
+
+fn repaint<D: DisplayPort>(
+    display: &mut D,
+    paint: &mut PaintState<'_>,
+    dialog: &DialogState,
     regions: &mut Vec<HitRegion>,
 ) -> Result<(), FrontendError> {
-    if size.0 == 0 || size.1 == 0 {
+    if paint.size.0 == 0 || paint.size.1 == 0 {
         return Ok(());
     }
-    let props = view_model_to_card_props(&dialog.view_model());
-    let (frame, new_regions) = render_card(engine, tokens, &props, size.0, size.1, scale)?;
+    let props = view_model_to_prompt_props(&dialog.view_model_with_mask(paint.hidden_char));
+    let (frame, new_regions) = render_prompt(
+        paint.engine,
+        paint.tokens,
+        &props,
+        paint.size.0,
+        paint.size.1,
+        paint.scale,
+    )?;
     *regions = new_regions;
     display.present(FrameSlice {
         width: frame.width,
@@ -237,9 +223,14 @@ pub fn run_prompt_on_display<D: DisplayPort>(
 
     let tokens = theme_to_tokens(theme);
     let mut engine = TextEngine::new();
+    let mut paint = PaintState {
+        engine: &mut engine,
+        tokens: &tokens,
+        hidden_char: &theme.hidden_char,
+        size: (0, 0),
+        scale: 1.0,
+    };
     let mut dialog = DialogState::new(spec);
-    let mut size = (0u32, 0u32);
-    let mut scale = 1.0f64;
     let mut pointer = (0.0f64, 0.0f64);
     let mut regions: Vec<HitRegion> = Vec::new();
 
@@ -259,10 +250,10 @@ pub fn run_prompt_on_display<D: DisplayPort>(
             PlatformEvent::Configure {
                 width,
                 height,
-                scale: s,
+                scale,
             } => {
-                size = (width, height);
-                scale = s;
+                paint.size = (width, height);
+                paint.scale = scale;
                 DialogCommand::Redraw
             }
             PlatformEvent::Key { action, modifiers } => {
@@ -296,15 +287,7 @@ pub fn run_prompt_on_display<D: DisplayPort>(
         match cmd {
             DialogCommand::None => {}
             DialogCommand::Redraw => {
-                if let Err(err) = repaint(
-                    &mut display,
-                    &mut engine,
-                    &tokens,
-                    &dialog,
-                    size,
-                    scale,
-                    &mut regions,
-                ) {
+                if let Err(err) = repaint(&mut display, &mut paint, &dialog, &mut regions) {
                     break Err(err);
                 }
             }
@@ -338,10 +321,15 @@ pub fn run_conversation_on_display<D: DisplayPort>(
     let watchdog_done = spawn_watchdog(timeout, cancel.clone());
     let tokens = theme_to_tokens(theme);
     let mut engine = TextEngine::new();
+    let mut paint = PaintState {
+        engine: &mut engine,
+        tokens: &tokens,
+        hidden_char: &theme.hidden_char,
+        size: (0, 0),
+        scale: 1.0,
+    };
     let mut dialog = DialogState::new(PromptSpec::unlock("Authentication required", None));
     dialog.set_waiting();
-    let mut size = (0u32, 0u32);
-    let mut scale = 1.0f64;
     let mut pointer = (0.0f64, 0.0f64);
     let mut regions: Vec<HitRegion> = Vec::new();
 
@@ -379,17 +367,7 @@ pub fn run_conversation_on_display<D: DisplayPort>(
         if finished || cancel.is_cancelled() {
             break Ok(());
         }
-        if dirty
-            && let Err(err) = repaint(
-                &mut display,
-                &mut engine,
-                &tokens,
-                &dialog,
-                size,
-                scale,
-                &mut regions,
-            )
-        {
+        if dirty && let Err(err) = repaint(&mut display, &mut paint, &dialog, &mut regions) {
             break Err(err);
         }
 
@@ -405,10 +383,10 @@ pub fn run_conversation_on_display<D: DisplayPort>(
             PlatformEvent::Configure {
                 width,
                 height,
-                scale: s,
+                scale,
             } => {
-                size = (width, height);
-                scale = s;
+                paint.size = (width, height);
+                paint.scale = scale;
                 DialogCommand::Redraw
             }
             PlatformEvent::Key { action, modifiers } => {
@@ -442,15 +420,7 @@ pub fn run_conversation_on_display<D: DisplayPort>(
         match cmd {
             DialogCommand::None => {}
             DialogCommand::Redraw => {
-                if let Err(err) = repaint(
-                    &mut display,
-                    &mut engine,
-                    &tokens,
-                    &dialog,
-                    size,
-                    scale,
-                    &mut regions,
-                ) {
+                if let Err(err) = repaint(&mut display, &mut paint, &dialog, &mut regions) {
                     break Err(err);
                 }
             }
@@ -460,15 +430,7 @@ pub fn run_conversation_on_display<D: DisplayPort>(
             }) => {
                 let _ = channel.replies.send(ConversationReply::Response(secret));
                 dialog.set_waiting();
-                let _ = repaint(
-                    &mut display,
-                    &mut engine,
-                    &tokens,
-                    &dialog,
-                    size,
-                    scale,
-                    &mut regions,
-                );
+                let _ = repaint(&mut display, &mut paint, &dialog, &mut regions);
             }
             DialogCommand::Complete(PromptOutcome::SwitchIdentity(idx)) => {
                 dialog.set_selected_identity(idx);

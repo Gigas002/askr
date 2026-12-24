@@ -36,19 +36,17 @@ pub enum FocusTarget {
 pub enum HitTarget {
     /// Primary input field.
     PrimaryField,
-    /// Eye reveal toggle button inside the primary field.
-    RevealButton,
     /// Confirmation input field.
     ConfirmField,
     /// Optional checkbox row.
     Choice,
-    /// Identity selector pill at `index`.
+    /// Identity selector entry at `index`.
     IdentityOption(usize),
-    /// Cancel button.
+    /// Cancel action.
     CancelButton,
-    /// Primary confirm/unlock/authenticate button.
+    /// Primary confirm/unlock/authenticate action.
     ConfirmButton,
-    /// Translucent overlay area outside the card.
+    /// Overlay area outside the box.
     Backdrop,
 }
 
@@ -126,20 +124,16 @@ pub enum DialogCommand {
 /// Plain text-field view model projected from an input buffer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldViewModel {
-    /// Visible text (either bullets `•` when masked or plaintext when revealed/echoed).
+    /// Visible text (either masked characters or plaintext when revealed/echoed).
     pub display_text: String,
-    /// Placeholder shown when `display_text` is empty.
-    pub placeholder: String,
+    /// Prompt label shown before the field (e.g. `"Password"`).
+    pub label: String,
     /// Cursor position in characters (`0..=display_text.chars().count()`).
     pub cursor: usize,
     /// Whether the entire field text is currently selected.
     pub all_selected: bool,
     /// Whether this field currently has keyboard focus.
     pub focused: bool,
-    /// Whether the inline reveal eye toggle should be shown.
-    pub show_reveal: bool,
-    /// Whether characters are currently revealed.
-    pub revealed: bool,
 }
 
 /// Pure view model describing everything the renderer draws for one frame.
@@ -151,30 +145,32 @@ pub struct DialogViewModel {
     pub description: Option<String>,
     /// Informational PAM lines.
     pub info_lines: Vec<String>,
-    /// Warning or error banner (includes confirm mismatch message when active).
+    /// Warning or error line (includes confirm mismatch message when active).
     pub error_banner: Option<String>,
     /// Primary password/input field, if active.
     pub primary_field: Option<FieldViewModel>,
     /// Optional confirmation field (for new keyring password).
     pub confirm_field: Option<FieldViewModel>,
-    /// Optional password strength meter (`(ratio, PasswordStrength)`).
-    pub strength: Option<(f32, PasswordStrength)>,
+    /// Optional password strength classification.
+    pub strength: Option<PasswordStrength>,
     /// Optional checkbox (`(label, checked, focused)`).
     pub choice: Option<(String, bool, bool)>,
     /// Selectable identities (shown when more than one identity is present).
     pub identities: Vec<IdentityOption>,
     /// Selected identity index.
     pub selected_identity: usize,
-    /// Cancel button label.
+    /// Cancel action label.
     pub cancel_label: String,
-    /// Confirm button label (`None` in [`PromptMode::Waiting`]).
+    /// Whether cancel currently has keyboard focus.
+    pub cancel_focused: bool,
+    /// Confirm action label (`None` in [`PromptMode::Waiting`]).
     pub confirm_label: Option<String>,
+    /// Whether confirm currently has keyboard focus.
+    pub confirm_focused: bool,
     /// Currently hovered hit target.
     pub hovered: Option<HitTarget>,
     /// Currently pressed hit target.
     pub pressed: Option<HitTarget>,
-    /// Keyboard hint pairs `(key, action)`.
-    pub hints: Vec<(String, String)>,
 }
 
 /// Zeroized editable character buffer for a password field.
@@ -342,11 +338,13 @@ impl SecretBuffer {
         self.chars == other.chars
     }
 
-    fn display_text(&self, masked: bool) -> String {
+    fn display_text(&self, masked: bool, hidden_char: &str) -> (String, usize) {
         if masked {
-            "•".repeat(self.chars.len())
+            let text = hidden_char.repeat(self.chars.len());
+            let cursor = self.cursor * hidden_char.chars().count();
+            (text, cursor)
         } else {
-            self.chars.iter().collect()
+            (self.chars.iter().collect(), self.cursor)
         }
     }
 }
@@ -490,6 +488,13 @@ impl DialogState {
             KeyCode::Space if self.focus == FocusTarget::ConfirmButton => {
                 return self.submit();
             }
+            KeyCode::Char('r' | 'R')
+                if modifiers.ctrl
+                    && matches!(self.spec.mode, PromptMode::Password { masked: true, .. }) =>
+            {
+                self.reveal = !self.reveal;
+                return DialogCommand::Redraw;
+            }
             _ => {}
         }
 
@@ -542,10 +547,6 @@ impl DialogState {
             }
             Some(HitTarget::ConfirmField) => {
                 self.focus = FocusTarget::ConfirmField;
-                DialogCommand::Redraw
-            }
-            Some(HitTarget::RevealButton) => {
-                self.reveal = !self.reveal;
                 DialogCommand::Redraw
             }
             Some(HitTarget::Choice) => {
@@ -667,9 +668,16 @@ impl DialogState {
         self.focus = ring[next];
     }
 
-    /// Build a pure [`DialogViewModel`] from the current dialog state.
+    /// Build a pure [`DialogViewModel`] from the current dialog state using `"*"` as the
+    /// default mask character.
     #[must_use]
     pub fn view_model(&self) -> DialogViewModel {
+        self.view_model_with_mask("*")
+    }
+
+    /// Build a pure [`DialogViewModel`] using `hidden_char` to mask secret characters.
+    #[must_use]
+    pub fn view_model_with_mask(&self, hidden_char: &str) -> DialogViewModel {
         let (primary_field, confirm_field, strength) = match self.spec.mode {
             PromptMode::Password {
                 masked,
@@ -677,28 +685,27 @@ impl DialogState {
                 show_strength,
             } => {
                 let is_masked = masked && !self.reveal;
+                let (p_text, p_cursor) = self.primary.display_text(is_masked, hidden_char);
                 let primary = FieldViewModel {
-                    display_text: self.primary.display_text(is_masked),
-                    placeholder: self.spec.placeholder.clone(),
-                    cursor: self.primary.cursor,
+                    display_text: p_text,
+                    label: self.spec.placeholder.clone(),
+                    cursor: p_cursor,
                     all_selected: self.primary.all_selected,
                     focused: self.focus == FocusTarget::PrimaryField,
-                    show_reveal: masked,
-                    revealed: self.reveal,
                 };
-                let confirm_vm = confirm.then(|| FieldViewModel {
-                    display_text: self.confirm.display_text(is_masked),
-                    placeholder: self.spec.repeat_placeholder.clone(),
-                    cursor: self.confirm.cursor,
-                    all_selected: self.confirm.all_selected,
-                    focused: self.focus == FocusTarget::ConfirmField,
-                    show_reveal: false,
-                    revealed: self.reveal,
+                let confirm_vm = confirm.then(|| {
+                    let (c_text, c_cursor) = self.confirm.display_text(is_masked, hidden_char);
+                    FieldViewModel {
+                        display_text: c_text,
+                        label: self.spec.repeat_placeholder.clone(),
+                        cursor: c_cursor,
+                        all_selected: self.confirm.all_selected,
+                        focused: self.focus == FocusTarget::ConfirmField,
+                    }
                 });
                 let strength_vm = show_strength.then(|| {
                     let secret = self.primary.as_secret_string();
-                    let level = PasswordStrength::estimate(secret.expose());
-                    (level.ratio(), level)
+                    PasswordStrength::estimate(secret.expose())
                 });
                 (Some(primary), confirm_vm, strength_vm)
             }
@@ -727,18 +734,6 @@ impl DialogState {
         let confirm_label = (!matches!(self.spec.mode, PromptMode::Waiting))
             .then(|| self.spec.continue_label.clone());
 
-        let hints = match self.spec.mode {
-            PromptMode::Password { .. } => vec![
-                ("↵".to_owned(), self.spec.continue_label.to_lowercase()),
-                ("Esc".to_owned(), "cancel".to_owned()),
-            ],
-            PromptMode::Confirm => vec![
-                ("↵".to_owned(), "confirm".to_owned()),
-                ("Esc".to_owned(), "cancel".to_owned()),
-            ],
-            PromptMode::Waiting => vec![("Esc".to_owned(), "cancel".to_owned())],
-        };
-
         DialogViewModel {
             heading: self.spec.heading.clone(),
             description: self.spec.description.clone(),
@@ -755,10 +750,11 @@ impl DialogState {
             },
             selected_identity: self.spec.selected_identity,
             cancel_label: self.spec.cancel_label.clone(),
+            cancel_focused: self.focus == FocusTarget::CancelButton,
             confirm_label,
+            confirm_focused: self.focus == FocusTarget::ConfirmButton,
             hovered: self.hovered,
             pressed: self.pressed,
-            hints,
         }
     }
 }

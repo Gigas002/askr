@@ -14,10 +14,10 @@ fn invalid_color_error_names_its_input() {
 #[test]
 fn invalid_theme_value_names_field_and_reason() {
     let err = CoreError::InvalidThemeValue {
-        field: "card_width",
+        field: "width",
         reason: "must be between 240 and 1200".into(),
     };
     let msg = err.to_string();
-    assert!(msg.contains("card_width"));
+    assert!(msg.contains("width"));
     assert!(msg.contains("240"));
 }

@@ -25,14 +25,16 @@ fn typing_editing_and_submitting_unlock_password() {
     }
     // Masked by default
     let vm = dialog.view_model();
-    assert_eq!(vm.primary_field.as_ref().unwrap().display_text, "••••");
+    assert_eq!(vm.primary_field.as_ref().unwrap().display_text, "****");
     assert_eq!(vm.primary_field.as_ref().unwrap().cursor, 4);
 
-    // Reveal toggle shows plaintext
-    assert_eq!(
-        dialog.handle(DialogEvent::PointerDown(Some(HitTarget::RevealButton))),
-        DialogCommand::Redraw
-    );
+    // Custom empty mask hides password length completely
+    let hidden = dialog.view_model_with_mask("");
+    assert_eq!(hidden.primary_field.as_ref().unwrap().display_text, "");
+    assert_eq!(hidden.primary_field.as_ref().unwrap().cursor, 0);
+
+    // Ctrl+R toggles reveal to show plaintext
+    assert_eq!(dialog.handle(ctrl('r')), DialogCommand::Redraw);
     assert_eq!(
         dialog
             .view_model()
@@ -62,7 +64,7 @@ fn new_password_checks_confirmation_match_and_updates_strength() {
     let mut dialog = DialogState::new(PromptSpec::new_password("New Keyring", None));
     dialog.handle(DialogEvent::Paste("Strong-Pass-99!".into()));
 
-    let (_, strength) = dialog.view_model().strength.unwrap();
+    let strength = dialog.view_model().strength.unwrap();
     assert_eq!(strength, PasswordStrength::Strong);
 
     // Enter while confirm is empty moves focus to confirm field
@@ -159,12 +161,7 @@ fn pam_conversation_transitions_between_waiting_info_error_and_prompt() {
 
     dialog.set_pam_request(false, "Password: ");
     assert_eq!(
-        dialog
-            .view_model()
-            .primary_field
-            .as_ref()
-            .unwrap()
-            .placeholder,
+        dialog.view_model().primary_field.as_ref().unwrap().label,
         "Password"
     );
     dialog.set_error("Sorry, try again.");

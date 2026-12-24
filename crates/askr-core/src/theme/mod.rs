@@ -1,6 +1,7 @@
 //! Theme configuration model and hex color parsing.
 //!
-//! Defaults follow a sleek dark translucent overlay inspired by `psst`.
+//! Minimalist `tofi-rs`/`abar`-style defaults: flat dark translucent box, crisp border,
+//! monospace text, zero icons or shadows.
 
 use std::fmt;
 use std::str::FromStr;
@@ -112,138 +113,83 @@ impl<'de> Deserialize<'de> for Color {
 /// Fully resolved visual theme for the prompt overlay.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Theme {
-    /// Full-screen overlay backdrop color.
+    /// Full-screen overlay backdrop color (`#00000000` for transparent).
     pub backdrop: Color,
-    /// Card surface background color.
-    pub card_background: Color,
-    /// Card border color.
-    pub card_border: Color,
-    /// Card border stroke width in logical pixels.
-    pub card_border_width: f32,
-    /// Card corner radius in logical pixels.
-    pub card_radius: f32,
-    /// Card width in logical pixels.
-    pub card_width: f32,
-    /// Card horizontal inner padding in logical pixels.
-    pub card_padding_x: f32,
-    /// Card vertical inner padding in logical pixels.
-    pub card_padding_y: f32,
-    /// Vertical gap between sections in logical pixels.
-    pub section_gap: f32,
-    /// Drop shadow color.
-    pub shadow_color: Color,
-    /// Primary text color.
-    pub text: Color,
-    /// Secondary/description text color.
-    pub description_text: Color,
-    /// UI font family description.
+    /// Prompt box background color.
+    pub background: Color,
+    /// Prompt box border color.
+    pub border_color: Color,
+    /// Prompt box border width in logical pixels (`0.0` = no border).
+    pub border_width: f32,
+    /// Optional outer outline color drawn around the border.
+    pub outline_color: Color,
+    /// Outer outline width in logical pixels (`0.0` = no outline).
+    pub outline_width: f32,
+    /// Box corner radius in logical pixels (`0.0` = sharp corners).
+    pub corner_radius: f32,
+    /// Preferred box width in logical pixels.
+    pub width: f32,
+    /// Horizontal inner padding in logical pixels.
+    pub padding_x: f32,
+    /// Vertical inner padding in logical pixels.
+    pub padding_y: f32,
+    /// Vertical gap between lines/sections in logical pixels.
+    pub line_gap: f32,
+    /// Monospace or UI font family list.
     pub font_family: String,
-    /// Monospace font family for password fields.
-    pub field_font_family: String,
+    /// Body and input font size in logical pixels.
+    pub font_size: f32,
     /// Heading font size in logical pixels.
     pub title_size: f32,
-    /// Body/description font size in logical pixels.
-    pub body_size: f32,
-    /// Input field font size in logical pixels.
-    pub field_size: f32,
-    /// Lock icon badge background color.
-    pub icon_background: Color,
-    /// Lock icon glyph color.
-    pub icon_color: Color,
-    /// Input field background color.
-    pub field_background: Color,
-    /// Focused input field background color.
-    pub field_focus_background: Color,
-    /// Input field border color.
-    pub field_border: Color,
-    /// Focused input field border color.
-    pub field_focus_border: Color,
-    /// Input placeholder text color.
-    pub field_placeholder: Color,
-    /// Input text selection highlight color.
-    pub field_selection: Color,
-    /// Eye reveal icon color.
-    pub reveal_color: Color,
-    /// Error banner background color.
-    pub error_background: Color,
-    /// Error banner text color.
-    pub error_text: Color,
-    /// Info banner background color.
-    pub info_background: Color,
-    /// Info banner text color.
-    pub info_text: Color,
-    /// Strength track background color.
-    pub strength_track: Color,
-    /// Weak password color.
-    pub strength_weak: Color,
-    /// Medium password color.
-    pub strength_medium: Color,
-    /// Strong password color.
-    pub strength_strong: Color,
-    /// Primary action button background.
-    pub confirm_background: Color,
-    /// Primary action button hover background.
-    pub confirm_hover: Color,
-    /// Primary action button text.
-    pub confirm_text: Color,
-    /// Secondary/cancel button background.
-    pub cancel_background: Color,
-    /// Secondary/cancel button hover background.
-    pub cancel_hover: Color,
-    /// Secondary/cancel button text.
-    pub cancel_text: Color,
-    /// Keyboard hint key color.
-    pub hint_key: Color,
-    /// Keyboard hint label color.
-    pub hint_word: Color,
+    /// Primary text color.
+    pub text: Color,
+    /// Muted/secondary text color.
+    pub muted: Color,
+    /// Accent color (title, focused controls, active selection).
+    pub accent: Color,
+    /// Prompt label color (e.g. `Password:`).
+    pub prompt: Color,
+    /// Typed input / masked characters color.
+    pub input: Color,
+    /// Text caret color.
+    pub cursor: Color,
+    /// Text selection highlight fill color.
+    pub selection: Color,
+    /// Error / mismatch text color.
+    pub error: Color,
+    /// Informational status text color.
+    pub info: Color,
+    /// Masking string drawn per secret character (`""` hides length completely).
+    pub hidden_char: String,
 }
 
 impl Default for Theme {
     fn default() -> Self {
         Self {
-            backdrop: Color::rgba(0x00, 0x00, 0x00, 0x70),
-            card_background: Color::rgb(0x12, 0x12, 0x16),
-            card_border: Color::rgb(0x26, 0x26, 0x30),
-            card_border_width: 1.5,
-            card_radius: 16.0,
-            card_width: 460.0,
-            card_padding_x: 28.0,
-            card_padding_y: 26.0,
-            section_gap: 18.0,
-            shadow_color: Color::rgba(0x00, 0x00, 0x00, 0x88),
-            text: Color::rgb(0xf0, 0xf0, 0xf2),
-            description_text: Color::rgb(0x9e, 0xa1, 0xab),
-            font_family: "NotoSans Nerd Font, Noto Sans, Sans".to_owned(),
-            field_font_family: "CaskaydiaCove Nerd Font Mono, DejaVu Sans Mono, Monospace"
-                .to_owned(),
-            title_size: 22.0,
-            body_size: 13.5,
-            field_size: 15.0,
-            icon_background: Color::rgba(0x52, 0x1c, 0xff, 0xc8),
-            icon_color: Color::rgb(0xef, 0xe8, 0xff),
-            field_background: Color::rgb(0x0d, 0x0d, 0x10),
-            field_focus_background: Color::rgb(0x18, 0x18, 0x1f),
-            field_border: Color::rgb(0x27, 0x27, 0x30),
-            field_focus_border: Color::rgba(0x7c, 0x52, 0xff, 0xcc),
-            field_placeholder: Color::rgb(0x6b, 0x6e, 0x78),
-            field_selection: Color::rgba(0x7c, 0x52, 0xff, 0x60),
-            reveal_color: Color::rgb(0x88, 0x8b, 0x96),
-            error_background: Color::rgba(0xb0, 0x1d, 0x36, 0x38),
-            error_text: Color::rgb(0xeb, 0x75, 0x78),
-            info_background: Color::rgba(0x2d, 0x5b, 0xff, 0x2a),
-            info_text: Color::rgb(0xa3, 0xc1, 0xff),
-            strength_track: Color::rgb(0x27, 0x27, 0x30),
-            strength_weak: Color::rgb(0xe5, 0x48, 0x4d),
-            strength_medium: Color::rgb(0xe6, 0xb3, 0x40),
-            strength_strong: Color::rgb(0x5c, 0xc8, 0x6b),
-            confirm_background: Color::rgba(0x52, 0x1c, 0xff, 0xc8),
-            confirm_hover: Color::rgba(0x63, 0x30, 0xff, 0xe8),
-            confirm_text: Color::rgb(0xef, 0xe8, 0xff),
-            cancel_background: Color::rgba(0xff, 0xff, 0xff, 0x0c),
-            cancel_hover: Color::rgba(0xff, 0xff, 0xff, 0x1a),
-            cancel_text: Color::rgb(0xa0, 0xa3, 0xad),
-            hint_key: Color::rgb(0xa5, 0xa8, 0xb2),
-            hint_word: Color::rgb(0x5a, 0x5d, 0x66),
+            backdrop: Color::rgba(0x00, 0x00, 0x00, 0x00),
+            background: Color::rgba(0x16, 0x19, 0x25, 0xee),
+            border_color: Color::rgb(0xc7, 0x4d, 0xed),
+            border_width: 2.0,
+            outline_color: Color::rgba(0x00, 0x00, 0x00, 0x00),
+            outline_width: 0.0,
+            corner_radius: 12.0,
+            width: 460.0,
+            padding_x: 20.0,
+            padding_y: 16.0,
+            line_gap: 8.0,
+            font_family: "CaskaydiaCove Nerd Font Mono, DejaVu Sans Mono, Monospace".to_owned(),
+            font_size: 14.0,
+            title_size: 16.0,
+            text: Color::rgb(0xc3, 0xc7, 0xc8),
+            muted: Color::rgb(0x7a, 0x80, 0x8d),
+            accent: Color::rgb(0xc7, 0x4d, 0xed),
+            prompt: Color::rgb(0xf9, 0xdc, 0x5c),
+            input: Color::rgb(0x00, 0xc1, 0xe4),
+            cursor: Color::rgb(0xff, 0xff, 0xff),
+            selection: Color::rgba(0xc7, 0x4d, 0xed, 0x55),
+            error: Color::rgb(0xed, 0x25, 0x4e),
+            info: Color::rgb(0xf9, 0xdc, 0x5c),
+            hidden_char: "*".to_owned(),
         }
     }
 }
@@ -252,90 +198,54 @@ impl Default for Theme {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ThemeOverrides {
-    /// Full-screen overlay backdrop color.
+    /// Full-screen overlay backdrop color (`#00000000` for transparent).
     pub backdrop: Option<Color>,
-    /// Card surface background color.
-    pub card_background: Option<Color>,
-    /// Card border color.
-    pub card_border: Option<Color>,
-    /// Card border stroke width in logical pixels (`0.0..=16.0`).
-    pub card_border_width: Option<f32>,
-    /// Card corner radius in logical pixels (`0.0..=48.0`).
-    pub card_radius: Option<f32>,
-    /// Card width in logical pixels (`280.0..=960.0`).
-    pub card_width: Option<f32>,
-    /// Card horizontal inner padding (`8.0..=80.0`).
-    pub card_padding_x: Option<f32>,
-    /// Card vertical inner padding (`8.0..=80.0`).
-    pub card_padding_y: Option<f32>,
-    /// Section vertical gap (`4.0..=48.0`).
-    pub section_gap: Option<f32>,
-    /// Drop shadow color.
-    pub shadow_color: Option<Color>,
+    /// Prompt box background color.
+    pub background: Option<Color>,
+    /// Prompt box border color.
+    pub border_color: Option<Color>,
+    /// Prompt box border width (`0.0..=16.0`).
+    pub border_width: Option<f32>,
+    /// Optional outer outline color.
+    pub outline_color: Option<Color>,
+    /// Outer outline width (`0.0..=16.0`).
+    pub outline_width: Option<f32>,
+    /// Box corner radius (`0.0..=48.0`).
+    pub corner_radius: Option<f32>,
+    /// Box width (`240.0..=960.0`).
+    pub width: Option<f32>,
+    /// Horizontal inner padding (`4.0..=80.0`).
+    pub padding_x: Option<f32>,
+    /// Vertical inner padding (`4.0..=80.0`).
+    pub padding_y: Option<f32>,
+    /// Vertical line gap (`0.0..=32.0`).
+    pub line_gap: Option<f32>,
+    /// Font family list.
+    pub font_family: Option<String>,
+    /// Body and input font size (`8.0..=36.0`).
+    pub font_size: Option<f32>,
+    /// Heading font size (`10.0..=48.0`).
+    pub title_size: Option<f32>,
     /// Primary text color.
     pub text: Option<Color>,
-    /// Description text color.
-    pub description_text: Option<Color>,
-    /// UI font family description.
-    pub font_family: Option<String>,
-    /// Monospace font family for password fields.
-    pub field_font_family: Option<String>,
-    /// Heading font size (`12.0..=48.0`).
-    pub title_size: Option<f32>,
-    /// Body font size (`10.0..=32.0`).
-    pub body_size: Option<f32>,
-    /// Input field font size (`10.0..=32.0`).
-    pub field_size: Option<f32>,
-    /// Icon badge background color.
-    pub icon_background: Option<Color>,
-    /// Icon glyph color.
-    pub icon_color: Option<Color>,
-    /// Input field background color.
-    pub field_background: Option<Color>,
-    /// Focused input field background color.
-    pub field_focus_background: Option<Color>,
-    /// Input field border color.
-    pub field_border: Option<Color>,
-    /// Focused input field border color.
-    pub field_focus_border: Option<Color>,
-    /// Placeholder text color.
-    pub field_placeholder: Option<Color>,
-    /// Selection highlight color.
-    pub field_selection: Option<Color>,
-    /// Reveal eye icon color.
-    pub reveal_color: Option<Color>,
-    /// Error banner background color.
-    pub error_background: Option<Color>,
-    /// Error banner text color.
-    pub error_text: Option<Color>,
-    /// Info banner background color.
-    pub info_background: Option<Color>,
-    /// Info banner text color.
-    pub info_text: Option<Color>,
-    /// Strength bar track color.
-    pub strength_track: Option<Color>,
-    /// Strength weak color.
-    pub strength_weak: Option<Color>,
-    /// Strength medium color.
-    pub strength_medium: Option<Color>,
-    /// Strength strong color.
-    pub strength_strong: Option<Color>,
-    /// Confirm button background color.
-    pub confirm_background: Option<Color>,
-    /// Confirm button hover color.
-    pub confirm_hover: Option<Color>,
-    /// Confirm button text color.
-    pub confirm_text: Option<Color>,
-    /// Cancel button background color.
-    pub cancel_background: Option<Color>,
-    /// Cancel button hover color.
-    pub cancel_hover: Option<Color>,
-    /// Cancel button text color.
-    pub cancel_text: Option<Color>,
-    /// Hint key color.
-    pub hint_key: Option<Color>,
-    /// Hint label color.
-    pub hint_word: Option<Color>,
+    /// Muted text color.
+    pub muted: Option<Color>,
+    /// Accent color.
+    pub accent: Option<Color>,
+    /// Prompt label color.
+    pub prompt: Option<Color>,
+    /// Typed input text color.
+    pub input: Option<Color>,
+    /// Caret color.
+    pub cursor: Option<Color>,
+    /// Selection highlight fill color.
+    pub selection: Option<Color>,
+    /// Error text color.
+    pub error: Option<Color>,
+    /// Info text color.
+    pub info: Option<Color>,
+    /// Masking character(s) shown per secret character (at most 4 chars; `""` = invisible).
+    pub hidden_char: Option<String>,
 }
 
 impl Theme {
@@ -343,43 +253,41 @@ impl Theme {
     ///
     /// # Errors
     ///
-    /// Returns [`CoreError::InvalidThemeValue`] if any numeric dimension is non-finite or out of range.
+    /// Returns [`CoreError::InvalidThemeValue`] if any dimension is non-finite or out of range,
+    /// `font_family` is blank, or `hidden_char` is longer than 4 characters.
     pub fn apply_overrides(mut self, overrides: ThemeOverrides) -> Result<Self, CoreError> {
         if let Some(v) = overrides.backdrop {
             self.backdrop = v;
         }
-        if let Some(v) = overrides.card_background {
-            self.card_background = v;
+        if let Some(v) = overrides.background {
+            self.background = v;
         }
-        if let Some(v) = overrides.card_border {
-            self.card_border = v;
+        if let Some(v) = overrides.border_color {
+            self.border_color = v;
         }
-        if let Some(v) = overrides.card_border_width {
-            self.card_border_width = check_range("card_border_width", v, 0.0, 16.0)?;
+        if let Some(v) = overrides.border_width {
+            self.border_width = check_range("border_width", v, 0.0, 16.0)?;
         }
-        if let Some(v) = overrides.card_radius {
-            self.card_radius = check_range("card_radius", v, 0.0, 48.0)?;
+        if let Some(v) = overrides.outline_color {
+            self.outline_color = v;
         }
-        if let Some(v) = overrides.card_width {
-            self.card_width = check_range("card_width", v, 280.0, 960.0)?;
+        if let Some(v) = overrides.outline_width {
+            self.outline_width = check_range("outline_width", v, 0.0, 16.0)?;
         }
-        if let Some(v) = overrides.card_padding_x {
-            self.card_padding_x = check_range("card_padding_x", v, 8.0, 80.0)?;
+        if let Some(v) = overrides.corner_radius {
+            self.corner_radius = check_range("corner_radius", v, 0.0, 48.0)?;
         }
-        if let Some(v) = overrides.card_padding_y {
-            self.card_padding_y = check_range("card_padding_y", v, 8.0, 80.0)?;
+        if let Some(v) = overrides.width {
+            self.width = check_range("width", v, 240.0, 960.0)?;
         }
-        if let Some(v) = overrides.section_gap {
-            self.section_gap = check_range("section_gap", v, 4.0, 48.0)?;
+        if let Some(v) = overrides.padding_x {
+            self.padding_x = check_range("padding_x", v, 4.0, 80.0)?;
         }
-        if let Some(v) = overrides.shadow_color {
-            self.shadow_color = v;
+        if let Some(v) = overrides.padding_y {
+            self.padding_y = check_range("padding_y", v, 4.0, 80.0)?;
         }
-        if let Some(v) = overrides.text {
-            self.text = v;
-        }
-        if let Some(v) = overrides.description_text {
-            self.description_text = v;
+        if let Some(v) = overrides.line_gap {
+            self.line_gap = check_range("line_gap", v, 0.0, 32.0)?;
         }
         if let Some(v) = overrides.font_family {
             if v.trim().is_empty() {
@@ -390,98 +298,47 @@ impl Theme {
             }
             self.font_family = v;
         }
-        if let Some(v) = overrides.field_font_family {
-            if v.trim().is_empty() {
-                return Err(CoreError::InvalidThemeValue {
-                    field: "field_font_family",
-                    reason: "must not be empty".into(),
-                });
-            }
-            self.field_font_family = v;
+        if let Some(v) = overrides.font_size {
+            self.font_size = check_range("font_size", v, 8.0, 36.0)?;
         }
         if let Some(v) = overrides.title_size {
-            self.title_size = check_range("title_size", v, 12.0, 48.0)?;
+            self.title_size = check_range("title_size", v, 10.0, 48.0)?;
         }
-        if let Some(v) = overrides.body_size {
-            self.body_size = check_range("body_size", v, 10.0, 32.0)?;
+        if let Some(v) = overrides.text {
+            self.text = v;
         }
-        if let Some(v) = overrides.field_size {
-            self.field_size = check_range("field_size", v, 10.0, 32.0)?;
+        if let Some(v) = overrides.muted {
+            self.muted = v;
         }
-        if let Some(v) = overrides.icon_background {
-            self.icon_background = v;
+        if let Some(v) = overrides.accent {
+            self.accent = v;
         }
-        if let Some(v) = overrides.icon_color {
-            self.icon_color = v;
+        if let Some(v) = overrides.prompt {
+            self.prompt = v;
         }
-        if let Some(v) = overrides.field_background {
-            self.field_background = v;
+        if let Some(v) = overrides.input {
+            self.input = v;
         }
-        if let Some(v) = overrides.field_focus_background {
-            self.field_focus_background = v;
+        if let Some(v) = overrides.cursor {
+            self.cursor = v;
         }
-        if let Some(v) = overrides.field_border {
-            self.field_border = v;
+        if let Some(v) = overrides.selection {
+            self.selection = v;
         }
-        if let Some(v) = overrides.field_focus_border {
-            self.field_focus_border = v;
+        if let Some(v) = overrides.error {
+            self.error = v;
         }
-        if let Some(v) = overrides.field_placeholder {
-            self.field_placeholder = v;
+        if let Some(v) = overrides.info {
+            self.info = v;
         }
-        if let Some(v) = overrides.field_selection {
-            self.field_selection = v;
-        }
-        if let Some(v) = overrides.reveal_color {
-            self.reveal_color = v;
-        }
-        if let Some(v) = overrides.error_background {
-            self.error_background = v;
-        }
-        if let Some(v) = overrides.error_text {
-            self.error_text = v;
-        }
-        if let Some(v) = overrides.info_background {
-            self.info_background = v;
-        }
-        if let Some(v) = overrides.info_text {
-            self.info_text = v;
-        }
-        if let Some(v) = overrides.strength_track {
-            self.strength_track = v;
-        }
-        if let Some(v) = overrides.strength_weak {
-            self.strength_weak = v;
-        }
-        if let Some(v) = overrides.strength_medium {
-            self.strength_medium = v;
-        }
-        if let Some(v) = overrides.strength_strong {
-            self.strength_strong = v;
-        }
-        if let Some(v) = overrides.confirm_background {
-            self.confirm_background = v;
-        }
-        if let Some(v) = overrides.confirm_hover {
-            self.confirm_hover = v;
-        }
-        if let Some(v) = overrides.confirm_text {
-            self.confirm_text = v;
-        }
-        if let Some(v) = overrides.cancel_background {
-            self.cancel_background = v;
-        }
-        if let Some(v) = overrides.cancel_hover {
-            self.cancel_hover = v;
-        }
-        if let Some(v) = overrides.cancel_text {
-            self.cancel_text = v;
-        }
-        if let Some(v) = overrides.hint_key {
-            self.hint_key = v;
-        }
-        if let Some(v) = overrides.hint_word {
-            self.hint_word = v;
+        if let Some(v) = overrides.hidden_char {
+            if v.chars().count() > 4 || v.chars().any(char::is_control) {
+                return Err(CoreError::InvalidThemeValue {
+                    field: "hidden_char",
+                    reason: "must be at most 4 printable characters".into(),
+                });
+            }
+            self.hidden_char = v;
         }
         Ok(self)
     }

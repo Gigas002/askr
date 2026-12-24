@@ -4,7 +4,7 @@ use super::*;
 fn cli_overrides_config_which_overrides_defaults() {
     let dir = tempfile::tempdir().unwrap();
     let theme_path = dir.path().join("theme.toml");
-    std::fs::write(&theme_path, "card_width = 500.0\n").unwrap();
+    std::fs::write(&theme_path, "width = 500.0\n").unwrap();
 
     let file = FileConfig {
         theme: Some(PathBuf::from("theme.toml")),
@@ -26,7 +26,7 @@ fn cli_overrides_config_which_overrides_defaults() {
     .unwrap();
     assert_eq!(resolved.timeout, Duration::from_secs(90));
     assert_eq!(resolved.log_level, LogLevel::Warn);
-    assert_eq!(resolved.theme.card_width, 500.0);
+    assert_eq!(resolved.theme.width, 500.0);
 }
 
 #[test]
