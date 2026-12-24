@@ -2,9 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [Unreleased]
 
-- GitHub issue forms (`bug_report.yml`, `feature_request.yml`, `config.yml`) and pull request template (`.github/PULL_REQUEST_TEMPLATE.md`).
-- `scripts/gates.sh quick`: fmt, clippy and tests at the default level only.
-- Agent rules: the quick gate before every commit and the full gates before a push; `cargo update` at the start of every job, committed on its own; manual dependency upgrades weighed (pros, cons, price) and asked about; the smallest possible commits, with changelog lines in one commit before a push; the branch always asked in the QA selector.
-- Coding agents: one `AGENTS.md` for Claude Code, Codex and Antigravity, naming each agent's question tool; skills moved to `.agents/skills/`, with `.claude/skills` linking there.
+### Added
+
+- `askr-keyring`: Wayland layer-shell keyring prompter claiming
+  `org.gnome.keyring.SystemPrompter` over `zbus` 6 with pure-Rust `[sx-aes-1]` DH-1536 +
+  HKDF-SHA256 + AES-128-CBC secret exchange; authorizes both `oo7-daemon` and
+  `gnome-keyring-daemon` out of the box and supports both single- and double-wrapped GCR
+  variant properties.
+- `askr-polkit`: Wayland layer-shell PolicyKit1 authentication agent over
+  `zbus-polkit-agent` 0.6 (`zbus` 6) with PAM password/echo prompts, FIDO2/hardware-key
+  touch waiting states, configurable retries, multi-user identity switching, and
+  `CancelAuthentication`.
+- `askr-demo`: interactive Wayland overlay preview tool (`unlock`, `new`, `confirm`,
+  `polkit`, `touch` modes) for verifying prompt layouts and custom themes.
+- Pure-Rust CPU rendering (`askr-gui-ui`) with `vello_cpu` 0.5 and `parley` 0.14, pure
+  vector icons, password reveal toggle, strength meter, and exact pointer hit-testing.
+- Wayland platform (`askr-wayland`) on `smithay-client-toolkit` 0.21 with
+  `wlr-layer-shell` (`Layer::Overlay`, exclusive keyboard interactivity), double-buffered
+  SHM pools, fractional/integer HiDPI scaling, XKB keyboard with repeat, cursor shapes,
+  bounded clipboard paste (`Ctrl+V`), and `calloop` external cancellation wakeup.
+- TOML configuration (`~/.config/askr/config.toml`) and theming
+  (`~/.config/askr/theme.toml`) with strict `deny_unknown_fields`, tested `examples/`,
+  and systemd user units (`examples/systemd/`).
+- Safe process hardening (`PR_SET_DUMPABLE = 0`, `RLIMIT_CORE = 0` via `rustix`),
+  zeroized secret buffers, watchdog grab-release timeout, and `#![forbid(unsafe_code)]`
+  workspace-wide.
