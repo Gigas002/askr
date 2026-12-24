@@ -47,6 +47,9 @@ jobs:
         with:
           components: clippy
 
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libfontconfig1-dev libxkbcommon-dev libsystemd-dev
+
       - name: Build cache
         uses: Swatinem/rust-cache@v2
         with:

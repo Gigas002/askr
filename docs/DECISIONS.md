@@ -229,3 +229,74 @@ stays short, well under Codex's 32 KiB and Antigravity's 24 KB per-file limits.
 **Alternatives**: a file per agent (`CLAUDE.md`, `GEMINI.md`, ...) with copied rules
 (they drift apart); a symbolic link `CLAUDE.md` → `AGENTS.md` (no place for lines only
 Claude Code needs, and Claude Code's editing tools refuse to write through it).
+
+---
+
+## 2026-12-24 License: GPL-3.0-only
+
+**Decision**: Workspace licensed under `GPL-3.0-only`, with `GPL-3.0-or-later` allowed in
+`deny.toml` for `zbus-polkit-agent`. **Why**: User selected `GPL-3.0-only` to match sibling
+repos (`abar`, `notred`, `rrmj`) and stay directly compatible with `zbus-polkit-agent`
+(`GPL-3.0`) across the workspace without split per-binary licensing. **Alternatives**:
+`GPL-3.0-or-later` or split `MPL-2.0` + `GPL-3.0-only` like `psst`.
+
+## 2026-12-24 Five-crate Wayland GUI layout with three binaries
+
+**Decision**: Five crates (`askr-core`, `askr-gui-ui`, `askr-wayland`, `askr-app`, `askr`)
+where `askr` produces three separate binaries (`askr-keyring`, `askr-polkit`, `askr-demo`)
+behind Cargo features `keyring` and `polkit` (`default = ["keyring", "polkit"]`).
+**Why**: User chose separate binaries like `psst` (`askr-keyring`, `askr-polkit`,
+`askr-demo`) while keeping shared CLI/config/settings/logger/dialog-runner code deduplicated
+inside the single frontend crate and keeping core, design system, platform, and D-Bus
+services strictly separated. **Alternatives**: Three separate frontend crates (duplicates
+config, settings, and dialog loop wiring); one binary with subcommands (user preferred
+separate binaries).
+
+## 2026-12-24 Pure-Rust CPU rendering with `vello_cpu` and `parley`
+
+**Decision**: Use `vello_cpu` 0.5 and `parley` 0.14 in `askr-gui-ui`, with pure `kurbo`
+vector icons (lock, eye, eye-off, checkmark, user). **Why**: Zero GPU/Vulkan/OpenGL
+context initialization cost, instant dialog startup, near-zero idle memory when no prompt
+is active, crisp HiDPI text shaping via fontconfig/parley, and deterministic in-memory
+pixel-canvas unit testing without a compositor. **Alternatives**: GPUI (used by `psst`;
+heavy GPU setup requiring warm subprocesses), iced (used by `polkit-waycrate`; pulls in
+heavy rendering stack and older `zbus 5` transitively).
+
+## 2026-12-24 Wayland layer-shell via `smithay-client-toolkit` 0.21
+
+**Decision**: Use `smithay-client-toolkit` 0.21 (`xkbcommon` feature) with
+`wayland-client` 0.31, `wayland-protocols` 0.32, and `wayland-protocols-wlr` 0.3 in
+`askr-wayland`. **Why**: Standard, maintained Rust Wayland client toolkit supporting
+`wlr-layer-shell` (`Layer::Overlay`, `KeyboardInteractivity::Exclusive`), `SlotPool` SHM
+double-buffering, XKB keymap/UTF-8 keyboard handling, pointer + cursor-shape, fractional
+scaling + viewporter, and clipboard paste (`wl_data_device`). **Alternatives**: raw
+`wayland-client` (more boilerplate for XKB and data devices).
+
+## 2026-12-24 D-Bus keyring prompter (`zbus` 6) and polkit agent (`zbus-polkit-agent` 0.6)
+
+**Decision**: Implement `org.gnome.keyring.SystemPrompter` directly on `zbus` 6 (pure-Rust
+`[sx-aes-1]` DH-1536 + HKDF-SHA256 + AES-128-CBC in `askr-core` via `crypto-bigint` 0.7,
+`hkdf` 0.13, `sha2` 0.11, `aes` 0.9, `cbc` 0.2, `base64` 0.23, `rand` 0.10, `zeroize` 1)
+and polkit authentication agent via `zbus-polkit-agent` 0.6 (which targets `zbus` 6).
+**Why**: Eliminates `zbus` 5/6 duplication, supports both `oo7-daemon` and
+`gnome-keyring-daemon` (handling both single- and double-wrapped GCR variants and
+authorizing both callers by default), and reuses `zbus-polkit-agent`'s `polkit-agent-helper-1`
+PAM session driver. **Alternatives**: C `libpolkit-agent-1` bindings (unsafe FFI, C deps),
+hand-rolling `polkit-agent-helper-1` spawning (duplicates `zbus-polkit-agent`).
+**Cost**: `zbus-polkit-agent` links `libsystemd` (`libsystemd-dev` on Ubuntu CI).
+
+## 2026-12-24 TOML configuration and theme files
+
+**Decision**: Configure `askr` via `~/.config/askr/config.toml` and optional
+`~/.config/askr/theme.toml` using `toml` 1 + `serde` 1 with `#[serde(deny_unknown_fields)]`,
+plus `dirs` 7 for XDG discovery. **Why**: Matches `rust-template` ARCHITECTURE.md §3.3 and
+sibling tools (`abar`, `tofi-rs`, `notred`), catches typos loudly, and keeps a single
+config format. **Alternatives**: KDL theme file like `psst` (adds a second parser crate).
+
+## 2026-12-24 Safe process hardening via `rustix`
+
+**Decision**: Call `rustix::process::set_dumpable(false)` and `setrlimit(Core, 0)` at
+startup in `askr-app::hardening`, keeping `#![forbid(unsafe_code)]` workspace-wide.
+**Why**: Prevents core dumps and `ptrace` attachment from exposing passwords in memory
+without introducing raw `libc` `unsafe` blocks. **Alternatives**: `libc::prctl` +
+`libc::setrlimit` (requires `unsafe`).

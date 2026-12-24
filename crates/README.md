@@ -13,12 +13,21 @@ Arrows point from a crate to what it may depend on. Dependencies point down only
 ```mermaid
 flowchart TD
     subgraph frontends [Frontends: binaries]
-        cli[askr: the command line]
+        askr[askr: askr-keyring, askr-polkit, askr-demo]
     end
-    askr_app[askr-app: use cases, ports]
-    askr_core[askr-core: domain, no IO]
+    subgraph ds [Design system: no domain logic]
+        askr_gui_ui[askr-gui-ui: vello_cpu + parley]
+    end
+    subgraph platform [Platform: Wayland layer-shell]
+        askr_wayland[askr-wayland: smithay-client-toolkit]
+    end
+    askr_app[askr-app: D-Bus services, PAM, ports]
+    askr_core[askr-core: domain, crypto, dialog state, no IO]
 
-    cli --> askr_app
+    askr --> askr_app
+    askr --> askr_core
+    askr --> askr_gui_ui
+    askr --> askr_wayland
     askr_app --> askr_core
 ```
 
@@ -28,22 +37,22 @@ flowchart TD
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
 | `askr-core` | | | |
-| `askr-app` | `askr-core` | | |
-| `askr` | `askr-app` | | |
+| `askr-gui-ui` | | | `parley`, `vello_cpu` |
+| `askr-wayland` | | | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
+| `askr-app` | `askr-core` | | `tokio`, `zbus`, `zbus-polkit-agent` |
+| `askr` | `askr-app`, `askr-core`, `askr-gui-ui`, `askr-wayland` | | `clap`, `dirs`, `tokio`, `toml`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
-  crates and restricted libraries its tests may add (`[dev-dependencies]`: a live test
-  driving a compositor or a bus). Anything else is an error.
-- **Restricted dependencies** are the libraries that decide a terminal, a toolkit, a
-  command line, a file format or a backend. Each may appear only in the crates that list
-  it; every other library (`serde`, `thiserror`, `tracing` ...) is free to use by the rules
-  of ARCHITECTURE.md §10. The restricted libraries:
+  crates and restricted libraries its tests may add (`[dev-dependencies]`). Anything else is
+  an error.
+- **Restricted dependencies** are the libraries that decide a toolkit, display protocol,
+  D-Bus backend, async runtime, command line or file format. Each may appear only in the
+  crates that list it; every other library (`serde`, `thiserror`, `tracing`, `zeroize` ...)
+  is free to use by the rules of ARCHITECTURE.md §10. The restricted libraries:
   <!-- restricted:begin -->
-  `clap`, `crossterm`, `dirs`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`
+  `clap`, `dirs`, `parley`, `smithay-client-toolkit`, `tokio`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr`, `zbus`, `zbus-polkit-agent`
   <!-- restricted:end -->
-  A project adds its own (a GUI toolkit, a database driver) to this list when it adopts
-  them.
 - A table lists what is **allowed**, not what is used: an edge can be added here before
   its first use.
 
@@ -51,10 +60,12 @@ flowchart TD
 
 | Concern | Owner | Never in |
 | ------- | ----- | -------- |
-| Domain rules, types and state | `askr-core` | anything with IO or UI |
-| Use cases (loading, a session, saving), IO on paths it is given, the ports (`Clock`) | `askr-app` | the core, the frontends (they call it) |
-| The command line: parsing, config, settings, logging, output | `askr` | libraries |
+| Domain rules, types, `[sx-aes-1]` crypto, password strength, dialog state machine, theme data | `askr-core` | anything with IO, D-Bus, Wayland or UI rendering |
+| Look and reusable prompt widgets rendered onto an in-memory pixel canvas | `askr-gui-ui` | never sees `askr-core`, `askr-app` or Wayland |
+| Wayland layer-shell overlay, SHM buffers, HiDPI scaling, keyboard/pointer/clipboard events | `askr-wayland` | never sees `askr-core`, `askr-app` or rendering |
+| Use cases, process hardening, clock, `org.gnome.keyring.SystemPrompter` service, polkit agent | `askr-app` | never parses CLI/config or draws pixels |
+| Binaries (`askr-keyring`, `askr-polkit`, `askr-demo`), CLI, TOML config/theme, settings, logger, UI loop | `askr` | libraries |
 
-**Headless first**: everything the project does runs without a UI (the core and the use
-cases), so the command line, tests and any tool share it, and every frontend shows the same
-behaviour.
+**Headless first**: everything the project does runs without a Wayland compositor (core
+state machine, crypto, D-Bus keyring service, polkit PAM conversation, pixel-canvas
+rendering, and dialog loop over fake display ports).

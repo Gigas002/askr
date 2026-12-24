@@ -29,6 +29,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
 
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libfontconfig1-dev libxkbcommon-dev libsystemd-dev
+
       - name: Build cache
         uses: Swatinem/rust-cache@v2
         with:
@@ -43,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         # The crates to report coverage for.
-        package: [askr-core, askr-app, askr]
+        package: [askr-core, askr-gui-ui, askr-wayland, askr-app, askr]
 
     name: codecov (${{ matrix.package }})
     runs-on: ubuntu-latest
@@ -52,6 +55,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: llvm-tools-preview
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libfontconfig1-dev libxkbcommon-dev libsystemd-dev
 
       - name: Build cache
         uses: Swatinem/rust-cache@v2

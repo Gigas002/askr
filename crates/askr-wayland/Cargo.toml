@@ -1,0 +1,14 @@
+[package]
+name = "askr-wayland"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "askr's Wayland platform: layer-shell overlay, SHM buffers, HiDPI scaling, keyboard and pointer events"
+keywords.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true
