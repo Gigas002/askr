@@ -2,9 +2,10 @@
 
 use std::borrow::Cow;
 
+use parley::setting::Tag;
 use parley::{
-    FontFamily, FontFamilyName, FontWeight, GenericFamily, Layout, LayoutContext, LineHeight,
-    PositionedLayoutItem, StyleProperty,
+    FontFamily, FontFamilyName, FontFeature, FontFeatures, FontWeight, GenericFamily, Layout,
+    LayoutContext, LineHeight, PositionedLayoutItem, StyleProperty,
 };
 use vello_cpu::kurbo::Affine;
 use vello_cpu::{Glyph, RenderContext, Resources};
@@ -14,6 +15,16 @@ use crate::tokens::Rgba;
 
 #[cfg(test)]
 mod tests;
+
+/// Disable OpenType contextual/standard ligatures so repeated mask characters (such as
+/// `***` in Cascadia Code / CaskaydiaCove) and literal passwords/commands render verbatim
+/// without jumping or merging glyphs.
+const NO_LIGATURES: [FontFeature; 4] = [
+    FontFeature::new(Tag::from_bytes(*b"calt"), 0),
+    FontFeature::new(Tag::from_bytes(*b"liga"), 0),
+    FontFeature::new(Tag::from_bytes(*b"clig"), 0),
+    FontFeature::new(Tag::from_bytes(*b"dlig"), 0),
+];
 
 /// Reusable `parley` font/layout context and `vello_cpu` glyph resource cache.
 ///
@@ -65,6 +76,9 @@ impl TextEngine {
         ))));
         builder.push_default(StyleProperty::FontSize(font_size));
         builder.push_default(StyleProperty::FontWeight(weight));
+        builder.push_default(StyleProperty::FontFeatures(FontFeatures::List(
+            Cow::Borrowed(&NO_LIGATURES),
+        )));
         builder.push_default(StyleProperty::LineHeight(LineHeight::FontSizeRelative(
             1.35,
         )));
