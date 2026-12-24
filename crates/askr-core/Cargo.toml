@@ -3,13 +3,22 @@ name = "askr-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "askr's domain: rules and state, no IO"
+description = "Core domain types, [sx-aes-1] secret exchange, theme model, and dialog state machine for askr"
 keywords.workspace = true
 repository.workspace = true
+publish = false
 
-[features]
-default = []
-extra = []
+[dependencies]
+aes.workspace = true
+base64.workspace = true
+cbc.workspace = true
+crypto-bigint.workspace = true
+hkdf.workspace = true
+rand.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
 
 [lints]
 workspace = true

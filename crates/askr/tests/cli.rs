@@ -1,24 +1,13 @@
-//! `askr` end to end: the real binary, with a cleared environment and a temporary HOME.
+//! CLI integration tests for `askr`.
 
-use std::path::Path;
-use std::process::{Command, Output};
-
-fn run(home: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_askr"))
-        .args(args)
-        .env_clear()
-        .env("HOME", home)
-        .current_dir(home)
-        .output()
-        .expect("askr runs")
-}
+use std::process::Command;
 
 #[test]
-fn greets_on_stdout_and_exits_0() {
-    let home = tempfile::tempdir().unwrap();
-    let o = run(home.path(), &["Ada"]);
-    assert_eq!(o.status.code(), Some(0));
-    let out = String::from_utf8(o.stdout).unwrap();
-    assert!(out.starts_with("Hello, Ada!\n"), "{out}");
-    assert!(o.stderr.is_empty());
+fn exits_0_with_default_output() {
+    let out = Command::new(env!("CARGO_BIN_EXE_askr"))
+        .env_clear()
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"askr\n");
 }

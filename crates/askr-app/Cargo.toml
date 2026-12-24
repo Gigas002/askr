@@ -12,7 +12,6 @@ askr-core.workspace = true
 
 [features]
 default = []
-extra = ["askr-core/extra"]
 
 [lints]
 workspace = true

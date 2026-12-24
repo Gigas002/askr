@@ -15,7 +15,6 @@ tempfile.workspace = true
 
 [features]
 default = []
-extra = ["askr-app/extra"]
 
 [lints]
 workspace = true

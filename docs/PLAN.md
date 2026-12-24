@@ -120,7 +120,7 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 
 ### 1. Workspace & Core (`askr-core`)
 - [x] 1.1 Bootstrap workspace from `rust-template`, update crate rules, CI, decisions, plan.
-- [ ] 1.2 Implement `askr-core`: `error`, `secret`, `secret_exchange` (`[sx-aes-1]`), `theme`, `prompt`, `dialog`, `caller` with comprehensive unit tests.
+- [x] 1.2 Implement `askr-core`: `error`, `secret`, `secret_exchange` (`[sx-aes-1]`), `theme`, `prompt`, `dialog`, `caller` with comprehensive unit tests.
 
 ### 2. Design system (`askr-gui-ui`)
 - [ ] 2.1 Implement `askr-gui-ui`: `tokens`, `atoms` (`canvas`, `text`, `shape`, `button`, `field`, `checkbox`, `banner`, `strength`, `hint`), `molecules/card` with in-memory canvas & hit-test tests.
