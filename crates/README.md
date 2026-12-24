@@ -13,26 +13,13 @@ Arrows point from a crate to what it may depend on. Dependencies point down only
 ```mermaid
 flowchart TD
     subgraph frontends [Frontends: binaries]
-        cli[skel: the command line]
-        %% ui:start
-        skel_tui[skel-tui: the terminal UI]
-        %% ui:end
+        cli[askr: the command line]
     end
-    %% ui:start
-    subgraph ds [Design system: no domain logic]
-        skel_tui_ui[skel-tui-ui]
-    end
-    %% ui:end
-    skel_app[skel-app: use cases, ports]
-    skel_core[skel-core: domain, no IO]
+    askr_app[askr-app: use cases, ports]
+    askr_core[askr-core: domain, no IO]
 
-    cli --> skel_app
-    %% ui:start
-    skel_tui --> skel_app
-    skel_tui --> skel_core
-    skel_tui --> skel_tui_ui
-    %% ui:end
-    skel_app --> skel_core
+    cli --> askr_app
+    askr_app --> askr_core
 ```
 
 ## The rules
@@ -40,13 +27,9 @@ flowchart TD
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
-| `skel-core` | | | |
-| `skel-app` | `skel-core` | | |
-| `skel` | `skel-app` | | |
-<!-- ui:start -->
-| `skel-tui-ui` | | | `ratatui` |
-| `skel-tui` | `skel-app`, `skel-core`, `skel-tui-ui` | | `ratatui` |
-<!-- ui:end -->
+| `askr-core` | | | |
+| `askr-app` | `askr-core` | | |
+| `askr` | `askr-app` | | |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -68,13 +51,9 @@ flowchart TD
 
 | Concern | Owner | Never in |
 | ------- | ----- | -------- |
-| Domain rules, types and state | `skel-core` | anything with IO or UI |
-| Use cases (loading, a session, saving), IO on paths it is given, the ports (`Clock`) | `skel-app` | the core, the frontends (they call it) |
-| The command line: parsing, config, settings, logging, output | `skel` | libraries |
-<!-- ui:start -->
-| The terminal's look and reusable widgets, no domain logic | `skel-tui-ui` | it never sees `skel-core` or `skel-app` |
-| The terminal frontend: its screens, its widgets that know the domain, the loop, input | `skel-tui` | the core, the design system |
-<!-- ui:end -->
+| Domain rules, types and state | `askr-core` | anything with IO or UI |
+| Use cases (loading, a session, saving), IO on paths it is given, the ports (`Clock`) | `askr-app` | the core, the frontends (they call it) |
+| The command line: parsing, config, settings, logging, output | `askr` | libraries |
 
 **Headless first**: everything the project does runs without a UI (the core and the use
 cases), so the command line, tests and any tool share it, and every frontend shows the same

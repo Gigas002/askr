@@ -1,0 +1,15 @@
+[package]
+name = "askr-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "askr's domain: rules and state, no IO"
+keywords.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+extra = []
+
+[lints]
+workspace = true

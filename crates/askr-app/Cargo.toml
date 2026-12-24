@@ -1,0 +1,18 @@
+[package]
+name = "askr-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "askr's use cases, shared by every frontend"
+keywords.workspace = true
+repository.workspace = true
+
+[dependencies]
+askr-core.workspace = true
+
+[features]
+default = []
+extra = ["askr-core/extra"]
+
+[lints]
+workspace = true

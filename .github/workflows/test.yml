@@ -42,8 +42,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # TODO: add your crates here
-        package: [skel-core, skel-app, skel, skel-tui-ui, skel-tui]
+        # The crates to report coverage for.
+        package: [askr-core, askr-app, askr]
 
     name: codecov (${{ matrix.package }})
     runs-on: ubuntu-latest

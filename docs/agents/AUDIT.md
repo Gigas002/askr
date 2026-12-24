@@ -56,7 +56,6 @@ projects built from this template found.
   (owners, restricted libraries).
 - Docs that contradict the code or each other (AGENTS.md rule 12).
 
-
 **Bugs**
 - Inputs that panic: `expect`/`unwrap`/indexing on data from outside; map lookups that
   "always succeed".

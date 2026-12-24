@@ -13,6 +13,7 @@ ignore = []
 # Permissive licenses only. Add one when a dependency needs it, and say why in
 # docs/DECISIONS.md.
 allow = [
+    "GPL-3.0-only",
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",

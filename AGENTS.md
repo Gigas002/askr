@@ -3,22 +3,6 @@
 Instructions for coding agents working in this repository. Read this first, then follow
 the links it gives for the task at hand.
 
-<!-- template:start -->
-## This is the raw template
-
-`scripts/init.sh` exists, so no project has been made from this repository yet. Whatever
-the user asks for ("I want an app that does X", "a library for Y"), start with
-[docs/agents/WORKFLOW.md](docs/agents/WORKFLOW.md). Its first step is to ask the user, in
-the QA selector (rule 9), the license and whether the project has a UI; then it bootstraps
-the project (`scripts/init.sh <name> --ui tui|none --license <SPDX>`), plans it, builds it
-step by step, audits it, and prepares the release. The crates in `crates/skel-*` are
-placeholders that `init.sh` renames; their counter and greeting code is replaced as real
-features land.
-
-If the user wants to change the template itself, work on it directly: keep `init.sh`
-working (initialise a copy with each `--ui` choice and run `scripts/gates.sh` on it).
-<!-- template:end -->
-
 ## Coding agents
 
 One set of instructions for every agent: this file, the documents it links, and the skills

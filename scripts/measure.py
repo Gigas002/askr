@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Time commands and their peak memory, and compare them (docs/ARCHITECTURE.md §9).
 
-    scripts/measure.py -n 30 'base=/tmp/base/skel world' 'new=target/release/skel world'
+    scripts/measure.py -n 30 'base=/tmp/base/askr world' 'new=target/release/askr world'
 
 Each LABEL=COMMAND runs N times (after warm-up runs), interleaved so that machine noise
 hits every command alike. Prints a Markdown table: median and minimum wall time, median

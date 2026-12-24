@@ -5,12 +5,6 @@ is committed. These are rules, not suggestions: "must" means a reviewer (or an a
 a violation as a defect. When a rule doesn't fit a project, change this document in the same
 commit and record why in [`DECISIONS.md`](DECISIONS.md).
 
-<!-- template:start -->
-The template's crates (`crates/skel-*`) are placeholders that `scripts/init.sh` names; their
-counter and greeting code is replaced as real features land. The rules below describe the
-project they grow into.
-<!-- template:end -->
-
 ---
 
 ## 1. Principles
