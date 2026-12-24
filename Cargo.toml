@@ -27,19 +27,24 @@ aes = "0.9"
 base64 = "0.23"
 cbc = { version = "0.2", features = ["alloc"] }
 crypto-bigint = { version = "0.7", features = ["zeroize"] }
+futures-util = "0.3"
 hkdf = "0.13"
 parley = "0.14"
 rand = "0.10"
+rustix = { version = "1", features = ["process"] }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.11"
 smithay-client-toolkit = { version = "0.21", default-features = false, features = ["calloop", "xkbcommon"] }
 tempfile = "3"
 thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
 tracing = "0.1"
 vello_cpu = { version = "0.5", default-features = false, features = ["std", "text", "u8_pipeline"] }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", default-features = false, features = ["client", "staging"] }
 wayland-protocols-wlr = { version = "0.3", default-features = false, features = ["client"] }
+zbus = { version = "6", default-features = false, features = ["tokio", "service", "proxy"] }
+zbus-polkit-agent = "0.6"
 zeroize = { version = "1", features = ["derive"] }
 
 [workspace.lints.rust]

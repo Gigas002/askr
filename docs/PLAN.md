@@ -129,7 +129,7 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 - [x] 3.1 Implement `askr-wayland`: `error`, `event`, `port` (`DisplayPort` + fake), `overlay` (`smithay-client-toolkit` 0.21 layer-shell overlay, SHM pool, HiDPI, XKB keyboard, pointer, cursor shape, clipboard paste, cancel pipe).
 
 ### 4. Use cases & D-Bus services (`askr-app`)
-- [ ] 4.1 Implement `askr-app`: `error`, `clock`, `hardening` (`rustix`), `prompter` ports, `keyring` (`zbus 6` `org.gnome.keyring.SystemPrompter`), `polkit` (`zbus-polkit-agent 0.6` PAM conversation & multi-user switching), with unit tests over hand-written fakes.
+- [x] 4.1 Implement `askr-app`: `error`, `clock`, `hardening` (`rustix`), `prompter` ports, `keyring` (`zbus 6` `org.gnome.keyring.SystemPrompter`), `polkit` (`zbus-polkit-agent 0.6` PAM conversation & multi-user switching), with unit tests over hand-written fakes.
 
 ### 5. Binaries, config, examples, systemd units (`askr`)
 - [ ] 5.1 Implement `askr` shared frontend (`cli`, `config`, `settings`, `logger`, `error`, `runner`) and `askr-keyring`, `askr-polkit`, `askr-demo` binaries + integration tests + `examples/config.toml`, `examples/theme.toml`, systemd user units, README.

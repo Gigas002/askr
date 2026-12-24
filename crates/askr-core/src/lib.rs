@@ -18,7 +18,9 @@ pub use dialog::{
     Modifiers,
 };
 pub use error::CoreError;
-pub use prompt::{IdentityOption, PromptMode, PromptOutcome, PromptSpec, sanitize_text};
+pub use prompt::{
+    IdentityOption, PromptMode, PromptOutcome, PromptSpec, sanitize_single_line, sanitize_text,
+};
 pub use secret::{PasswordStrength, SecretString};
 pub use secret_exchange::GcrSecretExchange;
 pub use theme::{Color, Theme, ThemeOverrides};

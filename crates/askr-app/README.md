@@ -1,26 +1,13 @@
 # askr-app
 
-askr's use cases: everything a frontend does with the domain apart from drawing it and
-reading input (loading, a session in use, saving), shared by the CLI, the TUI and any later
-frontend, so none of them copies that logic. It owns the IO the domain needs, on paths and
-values it is given (never `Cli`, never a config file), and the **ports** frontends inject:
-what a test can't use for real sits behind a small trait with a real implementation and a
-hand-written fake (docs/ARCHITECTURE.md §7.7).
+Use cases, D-Bus services, and ports for `askr`:
+
+- [`clock`](src/clock/mod.rs): `Clock` port, `SystemClock`, and `ManualClock`.
+- [`hardening`](src/hardening/mod.rs): safe `rustix` `forbid_dumps()` (`PR_SET_DUMPABLE = 0`, `RLIMIT_CORE = 0`).
+- [`prompter`](src/prompter/mod.rs): `PromptUi`, `ConversationUi`, `CancelToken`, and `ConversationChannel` ports.
+- [`keyring`](src/keyring/mod.rs) (`keyring` feature): `org.gnome.keyring.SystemPrompter` over `zbus` 6, compatible with both `oo7-daemon` and `gnome-keyring-daemon`.
+- [`polkit`](src/polkit/mod.rs) (`polkit` feature): PolicyKit1 authentication agent over `zbus-polkit-agent` 0.6 with PAM retries, hardware-key touch waits, and multi-user identity switching.
 
 May depend on: `askr-core` ([crates/README.md](../README.md)).
 
-- [`clock`](src/clock/mod.rs): the `Clock` port, `SystemClock` and `ManualClock` (the fake
-  tests drive).
-- [`session`](src/session/mod.rs): a `Session` in use: the greeting, the counter, how long
-  it has been open by the clock it is given.
-
-```rust
-use askr_app::{Clock, Session, SystemClock};
-
-let clock = SystemClock::start();
-let mut session = Session::new("world", 10, clock.now());
-session.increment();
-println!("{} ({:?})", session.greeting(), session.elapsed(clock.now()));
-```
-
-Features: `extra` (forwards `askr-core/extra`; adds `Session::extra_greeting`).
+Features: `default = ["keyring", "polkit"]`.
