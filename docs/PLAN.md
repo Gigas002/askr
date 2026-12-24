@@ -135,8 +135,14 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 - [x] 5.1 Implement `askr` shared frontend (`cli`, `config`, `settings`, `logger`, `error`, `runner`) and `askr-keyring`, `askr-polkit`, `askr-demo` binaries + integration tests + `examples/config.toml`, `examples/theme.toml`, systemd user units, README.
 
 ### 6. Verification, audit & release prep
-- [ ] 6.1 Verify release binaries in a scratch `HOME`, run `scripts/stress.sh 20`, audit into `docs/AUDIT.md`, write `CHANGELOG.md`, run full `scripts/gates.sh`.
+- [x] 6.1 Verify release binaries in a scratch `HOME`, run `scripts/stress.sh 20`, audit into `docs/AUDIT.md`, write `CHANGELOG.md`, run full `scripts/gates.sh`.
 
 ## Progress
 
-- [x] 1.1 Bootstrapped `askr` from `rust-template`, defined 5-crate architecture, CI workflows, `DECISIONS.md`, and `PLAN.md`.
+- [x] 1.1 Bootstrapped `askr` from `rust-template`, defined 5-crate architecture, CI workflows, `DECISIONS.md`, and `PLAN.md` (`8d11013`).
+- [x] 1.2 Implemented `askr-core`: domain types, zeroized secrets, `[sx-aes-1]` crypto, theme, caller policy, and Elm-style dialog state machine (`5ac7ed8`).
+- [x] 2.1 Implemented `askr-gui-ui`: `vello_cpu` 0.5 + `parley` 0.14 prompt design system with pure-vector icons and hit regions (`0835133`).
+- [x] 3.1 Implemented `askr-wayland`: `smithay-client-toolkit` 0.21 `wlr-layer-shell` overlay, HiDPI, XKB keyboard, pointer, clipboard paste, and `DisplayPort` (`f964e0f`).
+- [x] 4.1 Implemented `askr-app`: safe `rustix` hardening, `zbus` 6 `org.gnome.keyring.SystemPrompter` service, and `zbus-polkit-agent` 0.6 PolicyKit1 agent (`0650c17`).
+- [x] 5.1 Implemented `askr-keyring`, `askr-polkit`, `askr-demo`, TOML config/theme resolution, Wayland runner, systemd units, examples, and README (`2c98396`).
+- [x] 6.1 Resolved full-gate findings (`644d0f6`), verified stripped release binaries in scratch `HOME`, measured startup/RSS, computed coverage, and wrote `docs/AUDIT.md` and `CHANGELOG.md`.
