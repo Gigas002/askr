@@ -16,8 +16,8 @@ and [`polkit-waycrate`](https://github.com/waycrate/polkit-waycrate).
   (`zbus` 6) supporting PAM password prompts, echoed prompts, FIDO2/hardware-key touch waits,
   retries, and multi-user identity switching.
 - **`askr-pinentry`**: asks for GnuPG passphrases and PINs on behalf of `gpg-agent` over the
-  Assuan protocol: new passphrases with repeat field and strength meter, yes/no/cancel
-  questions, and messages. Never stores a passphrase; needs a Wayland session.
+  Assuan protocol: new passphrases with a repeat field (and a strength meter if the agent
+  asks for a quality bar), yes/no/cancel questions, and messages. Never stores a passphrase; needs a Wayland session.
 - **`askr-demo`**: previews all prompt layouts (`unlock`, `new`, `confirm`, `trust`,
   `message`, `polkit`, `touch`) and custom themes on Wayland.
 - **Minimalist & CPU-rendered**: barebones `tofi-rs`/`abar`-style bordered box and pure

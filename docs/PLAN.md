@@ -157,3 +157,7 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 - [x] 4.1 Implemented `askr-app`: safe `rustix` hardening, `zbus` 6 `org.gnome.keyring.SystemPrompter` service, and `zbus-polkit-agent` 0.6 PolicyKit1 agent (`0650c17`).
 - [x] 5.1 Implemented `askr-keyring`, `askr-polkit`, `askr-demo`, TOML config/theme resolution, Wayland runner, systemd units, examples, and README (`2c98396`).
 - [x] 6.1 Resolved full-gate findings (`644d0f6`), verified stripped release binaries in scratch `HOME`, measured startup/RSS, computed coverage, and wrote `docs/AUDIT.md` and `CHANGELOG.md`.
+- [x] 7.1 Extended the dialog with a reject button, one-button messages, caller-set mismatch text and initial focus (`fd2b45d`).
+- [x] 7.2 Added the Assuan wire format to `askr-core` (`c9ab2b3`).
+- [x] 7.3 Added the pinentry server and `PinentryUi` port to `askr-app` (`0988a51`).
+- [x] 7.4 Added `askr-pinentry` (`d8c207a`); verified with `gpg` 2.4.9 and a scratch `GNUPGHOME` on a headless sway: new key, wrong and right passphrase, cancel, no display, and `gpg` killed during a prompt; questions, messages and the timeout by hand over the protocol.
