@@ -60,3 +60,20 @@ fn debug_redacts_private_key() {
     let dbg = format!("{exchange:?}");
     assert!(dbg.contains("[REDACTED]"));
 }
+
+#[test]
+fn every_message_gets_a_fresh_iv() {
+    let exchange = GcrSecretExchange::generate();
+    let key = exchange
+        .transport_key(&GcrSecretExchange::generate().public_message())
+        .unwrap();
+    let secret = SecretString::new("same secret".to_owned());
+    let ivs: Vec<Vec<u8>> = (0..2)
+        .map(|_| {
+            let message = exchange.encrypted_message(&key, &secret).unwrap();
+            extract_field(&message, "iv").unwrap()
+        })
+        .collect();
+    assert_ne!(ivs[0], ivs[1]);
+    assert!(ivs.iter().all(|iv| iv.len() == 16 && iv != &[0; 16]));
+}

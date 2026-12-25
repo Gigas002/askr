@@ -116,8 +116,7 @@ impl GcrSecretExchange {
         key: &[u8; 16],
         secret: &SecretString,
     ) -> Result<String, CoreError> {
-        let mut iv = [0u8; 16];
-        rand::rng().fill_bytes(&mut iv);
+        let iv: [u8; 16] = rand::random();
         self.encrypted_message_with_iv(key, secret.as_bytes(), &iv)
     }
 
