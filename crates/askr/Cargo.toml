@@ -14,6 +14,11 @@ path = "src/bin/askr-keyring/main.rs"
 required-features = ["keyring"]
 
 [[bin]]
+name = "askr-pinentry"
+path = "src/bin/askr-pinentry/main.rs"
+required-features = ["pinentry"]
+
+[[bin]]
 name = "askr-polkit"
 path = "src/bin/askr-polkit/main.rs"
 required-features = ["polkit"]
@@ -23,8 +28,9 @@ name = "askr-demo"
 path = "src/bin/askr-demo/main.rs"
 
 [features]
-default = ["keyring", "polkit"]
+default = ["keyring", "pinentry", "polkit"]
 keyring = ["askr-app/keyring", "dep:tokio"]
+pinentry = ["askr-app/pinentry"]
 polkit = ["askr-app/polkit", "dep:tokio"]
 
 [dependencies]

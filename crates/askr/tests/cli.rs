@@ -154,3 +154,51 @@ fn askr_polkit_help_and_bad_retries_work() {
     assert_eq!(bad.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&bad.stderr).contains("max_retries"));
 }
+
+/// Run `askr-pinentry` on `requests` with the display option `gpg-agent` passes.
+#[cfg(feature = "pinentry")]
+fn pinentry(requests: &str) -> std::process::Output {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut child = isolated_cmd(env!("CARGO_BIN_EXE_askr-pinentry"))
+        .env("HOME", dir.path())
+        .args(["--display", ":0"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(requests.as_bytes()).unwrap();
+    drop(stdin);
+    child.wait_with_output().unwrap()
+}
+
+#[cfg(feature = "pinentry")]
+#[test]
+fn askr_pinentry_speaks_assuan_on_stdout_only() {
+    let out = pinentry("OPTION ttyname=/dev/tty1\nGETINFO flavor\nBYE\n");
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "OK Pleased to meet you\nOK\nD askr\nOK\nOK closing connection\n"
+    );
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
+}
+
+#[cfg(feature = "pinentry")]
+#[test]
+fn askr_pinentry_without_wayland_display_reports_no_pinentry_and_keeps_serving() {
+    let out = pinentry("GETPIN\nCONFIRM\nNOP\n");
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let lines: Vec<_> = stdout.lines().collect();
+    assert_eq!(lines.len(), 4, "{stdout}");
+    for line in &lines[1..3] {
+        assert!(line.starts_with("ERR 83886165 No pinentry <"), "{line}");
+        assert!(line.contains("Wayland"), "{line}");
+    }
+    assert_eq!(lines[3], "OK");
+}

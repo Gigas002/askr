@@ -1,10 +1,12 @@
 //! Interactive overlay runner wiring `askr-core` (`DialogState`), `askr-gui-ui` (`vello_cpu`
-//! and `parley`), and `askr-wayland` (`DisplayPort` / `LayerOverlay`) to implement `PromptUi`
-//! and `ConversationUi`.
+//! and `parley`), and `askr-wayland` (`DisplayPort` / `LayerOverlay`) to implement `PromptUi`,
+//! `ConversationUi`, and `PinentryUi`.
 
 use std::sync::mpsc;
 use std::time::Duration;
 
+#[cfg(feature = "pinentry")]
+use askr_app::pinentry::{PinentryFailure, PinentryUi};
 use askr_app::{
     CancelToken, ConversationChannel, ConversationReply, ConversationUi, ConversationUpdate,
     PromptUi,
@@ -63,6 +65,7 @@ fn to_hit_id(target: HitTarget) -> Option<HitId> {
         HitTarget::ConfirmField => Some(HitId::ConfirmField),
         HitTarget::Choice => Some(HitId::Choice),
         HitTarget::IdentityOption(i) => Some(HitId::IdentityOption(i)),
+        HitTarget::RejectButton => Some(HitId::RejectButton),
         HitTarget::CancelButton => Some(HitId::CancelButton),
         HitTarget::ConfirmButton => Some(HitId::ConfirmButton),
         HitTarget::Backdrop => None,
@@ -75,6 +78,7 @@ fn from_hit_id(id: Option<HitId>) -> Option<HitTarget> {
         HitId::ConfirmField => HitTarget::ConfirmField,
         HitId::Choice => HitTarget::Choice,
         HitId::IdentityOption(i) => HitTarget::IdentityOption(i),
+        HitId::RejectButton => HitTarget::RejectButton,
         HitId::CancelButton => HitTarget::CancelButton,
         HitId::ConfirmButton => HitTarget::ConfirmButton,
     })
@@ -84,7 +88,11 @@ fn cursor_for_hit(hit: Option<HitId>) -> CursorKind {
     match hit {
         Some(HitId::PrimaryField | HitId::ConfirmField) => CursorKind::Text,
         Some(
-            HitId::Choice | HitId::IdentityOption(_) | HitId::CancelButton | HitId::ConfirmButton,
+            HitId::Choice
+            | HitId::IdentityOption(_)
+            | HitId::RejectButton
+            | HitId::CancelButton
+            | HitId::ConfirmButton,
         ) => CursorKind::Pointer,
         None => CursorKind::Default,
     }
@@ -145,6 +153,8 @@ pub fn view_model_to_prompt_props(vm: &DialogViewModel) -> PromptProps {
         choice: vm.choice.clone(),
         identities: vm.identities.iter().map(|i| i.username.clone()).collect(),
         selected_identity: vm.selected_identity,
+        reject_label: vm.reject_label.clone(),
+        reject_focused: vm.reject_focused,
         cancel_label: vm.cancel_label.clone(),
         cancel_focused: vm.cancel_focused,
         confirm_label: vm.confirm_label.clone(),
@@ -300,6 +310,35 @@ pub fn run_prompt_on_display<D: DisplayPort>(
     result
 }
 
+/// Run a single modal prompt for a pinentry client on `display`, telling a timeout from the
+/// user cancelling.
+///
+/// # Errors
+///
+/// Returns [`PinentryFailure`] if the prompt timed out, or if rendering or display presentation
+/// fails.
+#[cfg(feature = "pinentry")]
+pub fn run_pinentry_on_display<D: DisplayPort>(
+    display: D,
+    spec: PromptSpec,
+    theme: &Theme,
+    timeout: Duration,
+) -> Result<PromptOutcome, PinentryFailure> {
+    // Only the watchdog holds this token, so a triggered one means the time ran out.
+    let watchdog = CancelToken::new();
+    match run_prompt_on_display(display, spec, theme, timeout, &watchdog) {
+        Ok(PromptOutcome::Cancelled) if watchdog.is_cancelled() => Err(PinentryFailure::TimedOut),
+        Ok(outcome) => Ok(outcome),
+        Err(err) => Err(unavailable(&err)),
+    }
+}
+
+#[cfg(feature = "pinentry")]
+fn unavailable(err: &FrontendError) -> PinentryFailure {
+    tracing::error!(error = %err, "Wayland prompt failed");
+    PinentryFailure::Unavailable(err.to_string())
+}
+
 /// Drive a multi-step polkit PAM conversation on `display`.
 ///
 /// # Errors
@@ -436,7 +475,7 @@ pub fn run_conversation_on_display<D: DisplayPort>(
                 dialog.set_selected_identity(idx);
                 let _ = channel.replies.send(ConversationReply::SwitchIdentity(idx));
             }
-            DialogCommand::Complete(PromptOutcome::Cancelled)
+            DialogCommand::Complete(PromptOutcome::Cancelled | PromptOutcome::Rejected)
             | DialogCommand::Complete(PromptOutcome::Submitted { secret: None, .. }) => {
                 let _ = channel.replies.send(ConversationReply::Cancel);
                 break Ok(());
@@ -449,7 +488,7 @@ pub fn run_conversation_on_display<D: DisplayPort>(
     result
 }
 
-/// Real Wayland prompter implementing both [`PromptUi`] and [`ConversationUi`] by opening a
+/// Real Wayland prompter implementing the UI ports of `askr-app` by opening a
 /// fresh [`LayerOverlay`] on demand and destroying it on completion.
 #[derive(Debug, Clone)]
 pub struct WaylandPrompter {
@@ -488,6 +527,18 @@ impl PromptUi for WaylandPrompter {
                 PromptOutcome::Cancelled
             }
         }
+    }
+}
+
+#[cfg(feature = "pinentry")]
+impl PinentryUi for WaylandPrompter {
+    fn prompt(
+        &self,
+        spec: PromptSpec,
+        timeout: Option<Duration>,
+    ) -> Result<PromptOutcome, PinentryFailure> {
+        let overlay = LayerOverlay::open("askr").map_err(|err| unavailable(&err.into()))?;
+        run_pinentry_on_display(overlay, spec, &self.theme, timeout.unwrap_or(self.timeout))
     }
 }
 

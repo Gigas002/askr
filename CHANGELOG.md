@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `askr-pinentry`: Wayland layer-shell pinentry for `gpg-agent` over the Assuan protocol
+  (`pinentry` Cargo feature, on by default): passphrases and PINs, new passphrases with a
+  repeat field, yes/no/cancel questions, messages, and `pinentry-timeout`. Set it as
+  `pinentry-program` in `gpg-agent.conf`; without a Wayland display GnuPG gets
+  "No pinentry".
+- `askr-demo --mode trust` and `--mode message`: previews of a three-way question and of a
+  message with a single button.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

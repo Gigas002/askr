@@ -24,6 +24,8 @@ pub enum PromptMode {
     },
     /// Confirm or cancel an action without collecting a secret.
     Confirm,
+    /// Show a message with a single acknowledge button and no cancel button.
+    Message,
     /// Wait for an external authentication step (e.g., FIDO2/YubiKey touch) while showing
     /// status text and a Cancel button.
     Waiting,
@@ -61,6 +63,13 @@ pub struct PromptSpec {
     pub continue_label: String,
     /// Label of the cancel button.
     pub cancel_label: String,
+    /// Optional label of a third "no" button that rejects the question, distinct from
+    /// cancelling it. Only shown in [`PromptMode::Confirm`].
+    pub reject_label: Option<String>,
+    /// Whether the cancel button holds the initial focus in [`PromptMode::Confirm`].
+    pub focus_cancel: bool,
+    /// Error shown when the confirmation field does not match.
+    pub mismatch_message: String,
     /// Optional checkbox label (e.g. `"Automatically unlock this keyring"`).
     pub choice_label: Option<String>,
     /// Initial checked state of the optional checkbox.
@@ -89,6 +98,9 @@ impl PromptSpec {
             repeat_placeholder: "Confirm password".to_owned(),
             continue_label: "Unlock".to_owned(),
             cancel_label: "Cancel".to_owned(),
+            reject_label: None,
+            focus_cancel: false,
+            mismatch_message: "Passwords do not match.".to_owned(),
             choice_label: None,
             initial_choice: false,
             identities: Vec::new(),
@@ -119,6 +131,16 @@ impl PromptSpec {
             ..Self::unlock(heading, description)
         }
     }
+
+    /// Create a message prompt specification with a single acknowledge button.
+    #[must_use]
+    pub fn message(heading: impl Into<String>, description: Option<String>) -> Self {
+        Self {
+            mode: PromptMode::Message,
+            continue_label: "OK".to_owned(),
+            ..Self::unlock(heading, description)
+        }
+    }
 }
 
 /// The result of a user prompt interaction.
@@ -132,6 +154,8 @@ pub enum PromptOutcome {
         /// Final checkbox state (`false` when no checkbox was shown).
         choice: bool,
     },
+    /// The user picked the reject button ([`PromptSpec::reject_label`]).
+    Rejected,
     /// The user dismissed/cancelled the prompt, or it was cancelled externally.
     Cancelled,
     /// The user selected a different polkit identity index to authenticate as.

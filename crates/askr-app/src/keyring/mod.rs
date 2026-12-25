@@ -288,7 +288,9 @@ impl KeyringPrompterService {
                     session.public_message(),
                     reply_properties(None, has_choice.then_some(choice)),
                 ),
-                PromptOutcome::Cancelled | PromptOutcome::SwitchIdentity(_) => {
+                PromptOutcome::Cancelled
+                | PromptOutcome::Rejected
+                | PromptOutcome::SwitchIdentity(_) => {
                     ("no", session.public_message(), HashMap::new())
                 }
             };
@@ -449,8 +451,7 @@ pub(crate) fn build_spec(
     let default_continue = match mode {
         PromptMode::Password { confirm: true, .. } => "Create",
         PromptMode::Password { .. } => "Unlock",
-        PromptMode::Confirm => "Continue",
-        PromptMode::Waiting => "Continue",
+        PromptMode::Confirm | PromptMode::Message | PromptMode::Waiting => "Continue",
     };
 
     PromptSpec {
@@ -469,8 +470,7 @@ pub(crate) fn build_spec(
             .unwrap_or_else(|| "Cancel".to_owned()),
         choice_label: read_string(properties, "choice-label").map(|s| sanitize_single_line(&s)),
         initial_choice: read_bool(properties, "choice-chosen"),
-        identities: Vec::new(),
-        selected_identity: 0,
+        ..PromptSpec::unlock("", None)
     }
 }
 

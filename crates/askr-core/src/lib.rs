@@ -2,8 +2,10 @@
 //!
 //! Holds all pure domain types, zeroized secret buffers, `[sx-aes-1]` secret exchange
 //! cryptography, password strength estimation, theme configuration model, caller
-//! authorization policy, and the Elm-style dialog state machine. Performs no IO.
+//! authorization policy, the Assuan wire format of pinentries, and the Elm-style dialog state
+//! machine. Performs no IO.
 
+pub mod assuan;
 pub mod caller;
 pub mod dialog;
 pub mod error;

@@ -28,6 +28,8 @@ pub enum HitId {
     Choice,
     /// Identity selector entry at `index`.
     IdentityOption(usize),
+    /// Optional reject ("no") action.
+    RejectButton,
     /// Cancel action.
     CancelButton,
     /// Confirm/unlock/authenticate action.
@@ -115,8 +117,12 @@ pub struct PromptProps {
     pub identities: Vec<String>,
     /// Selected identity index.
     pub selected_identity: usize,
-    /// Cancel action label.
-    pub cancel_label: String,
+    /// Optional reject ("no") action label.
+    pub reject_label: Option<String>,
+    /// Whether reject currently has keyboard focus.
+    pub reject_focused: bool,
+    /// Optional cancel action label.
+    pub cancel_label: Option<String>,
     /// Whether cancel currently has keyboard focus.
     pub cancel_focused: bool,
     /// Optional confirm action label.
@@ -525,22 +531,39 @@ pub fn render_prompt(
         y += h;
     }
 
-    // Actions row: `[Confirm]  [Cancel]`
+    // Actions row: `[Confirm]  [Reject]  [Cancel]`
     y += gap * 1.5;
     let mut action_x = x;
-    if let Some(ref label) = props.confirm_label {
-        let active = props.confirm_focused
-            || props.hovered == Some(HitId::ConfirmButton)
-            || props.pressed == Some(HitId::ConfirmButton);
-        let text = format!("[{label}]");
-        let color = if active { tokens.accent } else { tokens.text };
-        let weight = if active {
-            FontWeight::BOLD
+    let actions = [
+        (
+            HitId::ConfirmButton,
+            &props.confirm_label,
+            props.confirm_focused,
+            tokens.text,
+        ),
+        (
+            HitId::RejectButton,
+            &props.reject_label,
+            props.reject_focused,
+            tokens.muted,
+        ),
+        (
+            HitId::CancelButton,
+            &props.cancel_label,
+            props.cancel_focused,
+            tokens.muted,
+        ),
+    ];
+    for (id, label, focused, idle_color) in actions {
+        let Some(label) = label else { continue };
+        let active = focused || props.hovered == Some(id) || props.pressed == Some(id);
+        let (color, weight) = if active {
+            (tokens.accent, FontWeight::BOLD)
         } else {
-            FontWeight::NORMAL
+            (idle_color, FontWeight::NORMAL)
         };
         let layout = engine.layout(
-            &text,
+            &format!("[{label}]"),
             &tokens.font_family,
             tokens.font_size,
             weight,
@@ -550,37 +573,10 @@ pub fn render_prompt(
         let w = f64::from(layout.width());
         engine.draw_layout(&mut ctx, &layout, action_x, y, scale);
         regions.push(HitRegion::from_rect(
-            HitId::ConfirmButton,
+            id,
             Rect::new(action_x, y, action_x + w, y + line_h),
         ));
         action_x += w + 16.0;
-    }
-
-    {
-        let active = props.cancel_focused
-            || props.hovered == Some(HitId::CancelButton)
-            || props.pressed == Some(HitId::CancelButton);
-        let text = format!("[{}]", props.cancel_label);
-        let color = if active { tokens.accent } else { tokens.muted };
-        let weight = if active {
-            FontWeight::BOLD
-        } else {
-            FontWeight::NORMAL
-        };
-        let layout = engine.layout(
-            &text,
-            &tokens.font_family,
-            tokens.font_size,
-            weight,
-            color,
-            None,
-        );
-        let w = f64::from(layout.width());
-        engine.draw_layout(&mut ctx, &layout, action_x, y, scale);
-        regions.push(HitRegion::from_rect(
-            HitId::CancelButton,
-            Rect::new(action_x, y, action_x + w, y + line_h),
-        ));
     }
 
     let frame = finish(&mut ctx, engine.resources_mut());

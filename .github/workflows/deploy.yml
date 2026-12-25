@@ -35,11 +35,11 @@ jobs:
       - name: Strip and package
         run: |
           mkdir -p dist
-          for bin in askr-keyring askr-polkit askr-demo; do
+          for bin in askr-keyring askr-polkit askr-pinentry askr-demo; do
             strip -o "dist/${bin}" "target/release/${bin}"
           done
           VERSION="${GITHUB_REF_NAME:-dev}"
-          tar -czf "askr-${VERSION}-x86_64-linux.tar.gz" -C dist askr-keyring askr-polkit askr-demo
+          tar -czf "askr-${VERSION}-x86_64-linux.tar.gz" -C dist askr-keyring askr-polkit askr-pinentry askr-demo
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7

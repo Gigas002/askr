@@ -24,4 +24,8 @@ pub enum AppError {
     #[cfg(feature = "polkit")]
     #[error("polkit agent error: {0}")]
     Polkit(String),
+    /// The connection to the pinentry client broke.
+    #[cfg(feature = "pinentry")]
+    #[error("pinentry connection failed: {0}")]
+    Pinentry(std::io::Error),
 }

@@ -301,3 +301,54 @@ startup in `askr-app::hardening`, keeping `#![forbid(unsafe_code)]` workspace-wi
 **Why**: Prevents core dumps and `ptrace` attachment from exposing passwords in memory
 without introducing raw `libc` `unsafe` blocks. **Alternatives**: `libc::prctl` +
 `libc::setrlimit` (requires `unsafe`).
+
+## 2026-12-25 `askr-pinentry`: a binary of its own, on by default
+
+**Decision**: GnuPG support is a fourth binary, `askr-pinentry`, behind the `pinentry` Cargo
+feature, which is in the default set. **Why**: user's choice; it matches the other binaries,
+and `gpg-agent` needs a program it can start by path. **Alternatives**: an opt-in feature
+(packages and `cargo install` would miss it); a mode of a running daemon (`gpg-agent` starts
+its pinentry itself and talks to it over a pipe). **Cost**: one more binary in default
+builds; no new dependency.
+
+## 2026-12-25 Pinentry only on Wayland, and no password cache
+
+**Decision**: without a Wayland display `askr-pinentry` answers `GPG_ERR_NO_PIN_ENTRY`; it
+never starts another pinentry. It has no "save in password manager" checkbox and answers
+`OPTION allow-external-password-cache` with "unknown option". **Why**: user's choices; the
+smallest program that handles passphrases, and nothing written to disk. **Alternatives**:
+falling back to `pinentry-curses` (keeps GnuPG working over SSH and on a TTY); storing
+passphrases in the Secret Service like `pinentry-gnome3` and `pinentry-qt` (a D-Bus
+dependency, and a key only as safe as the unlocked keyring). **Cost**: outside a Wayland
+session `pinentry-program` has to name another pinentry.
+
+## 2026-12-25 The Assuan protocol written by hand
+
+**Decision**: the wire format is a module of `askr-core` (`assuan/`) and the server a use
+case of `askr-app` (`pinentry/`) on any `BufRead` and `Write`, with the dialog behind the
+`PinentryUi` port. **Why**: a pinentry needs a small part of Assuan (one client, no
+inquiries), which is simple to test on byte strings; replies with a passphrase are built in
+one zeroized buffer that never reallocates, and written unbuffered. **Alternatives**:
+bindings to `libassuan` (a C library), or a crate for it (a dependency for about 150 lines,
+without control over the buffers).
+
+## 2026-12-25 What the pinentry leaves out, and how `gpg-agent` copes
+
+**Decision**: passphrase generation (`SETGENPIN`), constraint checks while typing
+(`OPTION constraints-*`) and grouped display (`OPTION formatted-passphrase*`) are refused
+with "unknown command" or "unknown option"; options for terminals and X11 are accepted and
+ignored. The quality bar shows `askr`'s own strength estimate instead of asking the agent.
+**Why**: those two errors are the ones `gpg-agent` takes to mean "not supported", and it
+still checks its constraints on the submitted passphrase, while refusing `ttyname` or
+`lc-ctype` makes it give up; asking the agent about quality would send every partial
+passphrase over the pipe. **Alternatives**: accepting everything silently (the agent would
+believe its constraints are enforced in the dialog). **Cost**: a strength the bar calls
+strong can still be refused by the agent, which then asks again and says why.
+
+## 2026-12-25 A prompt can be rejected, not only cancelled
+
+**Decision**: a confirmation may have a third button (`PromptSpec::reject_label`,
+`PromptOutcome::Rejected`), and a message has one button (`PromptMode::Message`). **Why**:
+`gpg-agent` records "no" and "cancel" differently: when asked to trust a root certificate,
+"no" marks it as untrusted for good, "cancel" leaves it undecided. **Alternatives**: "no" on
+the cancel button and Esc for cancel (nothing on screen would tell them apart).
