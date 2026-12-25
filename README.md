@@ -1,7 +1,8 @@
 # askr
 
-Wayland-native keyring prompter and PolicyKit1 authentication agent rendered on CPU with
-`vello_cpu` and `parley` over `smithay-client-toolkit` (`wlr-layer-shell`), inspired by
+Wayland-native keyring prompter, PolicyKit1 authentication agent and GnuPG pinentry rendered
+on CPU with `vello_cpu` and `parley` over `smithay-client-toolkit` (`wlr-layer-shell`),
+inspired by
 [`psst`](https://github.com/phisch/psst), [`oo7`](https://github.com/linux-credentials/oo7),
 and [`polkit-waycrate`](https://github.com/waycrate/polkit-waycrate).
 
@@ -14,6 +15,9 @@ and [`polkit-waycrate`](https://github.com/waycrate/polkit-waycrate).
 - **`askr-polkit`**: registers a PolicyKit1 authentication agent via `zbus-polkit-agent` 0.6
   (`zbus` 6) supporting PAM password prompts, echoed prompts, FIDO2/hardware-key touch waits,
   retries, and multi-user identity switching.
+- **`askr-pinentry`**: asks for GnuPG passphrases and PINs on behalf of `gpg-agent` over the
+  Assuan protocol: new passphrases with repeat field and strength meter, yes/no/cancel
+  questions, and messages. Never stores a passphrase; needs a Wayland session.
 - **`askr-demo`**: previews all prompt layouts (`unlock`, `new`, `confirm`, `trust`,
   `message`, `polkit`, `touch`) and custom themes on Wayland.
 - **Minimalist & CPU-rendered**: barebones `tofi-rs`/`abar`-style bordered box and pure
@@ -39,6 +43,9 @@ Or build slim variants:
 # Keyring prompter + demo only (no libsystemd)
 cargo build --release -p askr --no-default-features --features keyring
 
+# Pinentry + demo only (no D-Bus, no libsystemd)
+cargo build --release -p askr --no-default-features --features pinentry
+
 # Polkit agent + demo only
 cargo build --release -p askr --no-default-features --features polkit
 
@@ -55,6 +62,19 @@ Start the daemons from your compositor autostart or install the systemd user uni
 askr-keyring
 askr-polkit
 ```
+
+`askr-pinentry` is not a daemon: `gpg-agent` starts it for each prompt. Name it by its
+absolute path in `~/.gnupg/gpg-agent.conf`, then run `gpg-connect-agent reloadagent /bye`:
+
+```text
+pinentry-program /usr/bin/askr-pinentry
+```
+
+Without a Wayland display (over SSH, on a bare TTY) it can't ask, and GnuPG reports
+"No pinentry". `gpg-agent` passes the display of the calling program on; if prompts fail
+only for programs without one, start the agent with the session's `WAYLAND_DISPLAY`
+(`systemctl --user import-environment WAYLAND_DISPLAY`). `pinentry-timeout` in
+`gpg-agent.conf` overrides `timeout_secs`.
 
 Preview prompt layouts and custom themes:
 

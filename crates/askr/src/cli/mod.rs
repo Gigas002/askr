@@ -1,4 +1,5 @@
-//! Command-line argument definitions for `askr-keyring`, `askr-polkit`, and `askr-demo`.
+//! Command-line argument definitions for `askr-keyring`, `askr-polkit`, `askr-pinentry`, and
+//! `askr-demo`.
 
 use std::path::PathBuf;
 
@@ -71,6 +72,50 @@ pub struct PolkitCli {
     /// D-Bus object path exported for the authentication agent.
     #[arg(long, value_name = "PATH")]
     pub object_path: Option<String>,
+}
+
+/// CLI for `askr-pinentry` (passphrase dialog for `gpg-agent`).
+#[derive(Debug, Parser)]
+#[command(
+    name = "askr-pinentry",
+    version,
+    about = "Wayland layer-shell pinentry for gpg-agent (Assuan protocol on stdin and stdout)"
+)]
+pub struct PinentryCli {
+    /// Shared options.
+    #[command(flatten)]
+    pub common: CommonArgs,
+
+    /// Options of other pinentries.
+    #[command(flatten)]
+    pub ignored: IgnoredPinentryArgs,
+}
+
+/// Options every pinentry accepts, for terminals and X11: `gpg-agent` and wrapper scripts pass
+/// them to any pinentry. They have no effect here.
+#[derive(Debug, Clone, Default, Args)]
+#[allow(missing_docs)]
+pub struct IgnoredPinentryArgs {
+    #[arg(short = 'D', long, hide = true)]
+    pub display: Option<String>,
+    #[arg(short = 'T', long, hide = true)]
+    pub ttyname: Option<String>,
+    #[arg(short = 'N', long, hide = true)]
+    pub ttytype: Option<String>,
+    #[arg(short = 'a', long, hide = true)]
+    pub ttyalert: Option<String>,
+    #[arg(short = 'C', long, hide = true)]
+    pub lc_ctype: Option<String>,
+    #[arg(short = 'M', long, hide = true)]
+    pub lc_messages: Option<String>,
+    #[arg(short = 'W', long, hide = true)]
+    pub parent_wid: Option<String>,
+    #[arg(short = 'c', long, hide = true)]
+    pub colors: Option<String>,
+    #[arg(short = 'g', long, hide = true)]
+    pub no_global_grab: bool,
+    #[arg(short = 'd', long, hide = true)]
+    pub debug: bool,
 }
 
 /// Interactive preview mode for `askr-demo`.

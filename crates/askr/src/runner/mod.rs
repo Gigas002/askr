@@ -1,10 +1,12 @@
 //! Interactive overlay runner wiring `askr-core` (`DialogState`), `askr-gui-ui` (`vello_cpu`
-//! and `parley`), and `askr-wayland` (`DisplayPort` / `LayerOverlay`) to implement `PromptUi`
-//! and `ConversationUi`.
+//! and `parley`), and `askr-wayland` (`DisplayPort` / `LayerOverlay`) to implement `PromptUi`,
+//! `ConversationUi`, and `PinentryUi`.
 
 use std::sync::mpsc;
 use std::time::Duration;
 
+#[cfg(feature = "pinentry")]
+use askr_app::pinentry::{PinentryFailure, PinentryUi};
 use askr_app::{
     CancelToken, ConversationChannel, ConversationReply, ConversationUi, ConversationUpdate,
     PromptUi,
@@ -308,6 +310,35 @@ pub fn run_prompt_on_display<D: DisplayPort>(
     result
 }
 
+/// Run a single modal prompt for a pinentry client on `display`, telling a timeout from the
+/// user cancelling.
+///
+/// # Errors
+///
+/// Returns [`PinentryFailure`] if the prompt timed out, or if rendering or display presentation
+/// fails.
+#[cfg(feature = "pinentry")]
+pub fn run_pinentry_on_display<D: DisplayPort>(
+    display: D,
+    spec: PromptSpec,
+    theme: &Theme,
+    timeout: Duration,
+) -> Result<PromptOutcome, PinentryFailure> {
+    // Only the watchdog holds this token, so a triggered one means the time ran out.
+    let watchdog = CancelToken::new();
+    match run_prompt_on_display(display, spec, theme, timeout, &watchdog) {
+        Ok(PromptOutcome::Cancelled) if watchdog.is_cancelled() => Err(PinentryFailure::TimedOut),
+        Ok(outcome) => Ok(outcome),
+        Err(err) => Err(unavailable(&err)),
+    }
+}
+
+#[cfg(feature = "pinentry")]
+fn unavailable(err: &FrontendError) -> PinentryFailure {
+    tracing::error!(error = %err, "Wayland prompt failed");
+    PinentryFailure::Unavailable(err.to_string())
+}
+
 /// Drive a multi-step polkit PAM conversation on `display`.
 ///
 /// # Errors
@@ -457,7 +488,7 @@ pub fn run_conversation_on_display<D: DisplayPort>(
     result
 }
 
-/// Real Wayland prompter implementing both [`PromptUi`] and [`ConversationUi`] by opening a
+/// Real Wayland prompter implementing the UI ports of `askr-app` by opening a
 /// fresh [`LayerOverlay`] on demand and destroying it on completion.
 #[derive(Debug, Clone)]
 pub struct WaylandPrompter {
@@ -496,6 +527,18 @@ impl PromptUi for WaylandPrompter {
                 PromptOutcome::Cancelled
             }
         }
+    }
+}
+
+#[cfg(feature = "pinentry")]
+impl PinentryUi for WaylandPrompter {
+    fn prompt(
+        &self,
+        spec: PromptSpec,
+        timeout: Option<Duration>,
+    ) -> Result<PromptOutcome, PinentryFailure> {
+        let overlay = LayerOverlay::open("askr").map_err(|err| unavailable(&err.into()))?;
+        run_pinentry_on_display(overlay, spec, &self.theme, timeout.unwrap_or(self.timeout))
     }
 }
 

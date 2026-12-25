@@ -13,7 +13,7 @@ Arrows point from a crate to what it may depend on. Dependencies point down only
 ```mermaid
 flowchart TD
     subgraph frontends [Frontends: binaries]
-        askr[askr: askr-keyring, askr-polkit, askr-demo]
+        askr[askr: askr-keyring, askr-polkit, askr-pinentry, askr-demo]
     end
     subgraph ds [Design system: no domain logic]
         askr_gui_ui[askr-gui-ui: vello_cpu + parley]
@@ -21,7 +21,7 @@ flowchart TD
     subgraph platform [Platform: Wayland layer-shell]
         askr_wayland[askr-wayland: smithay-client-toolkit]
     end
-    askr_app[askr-app: D-Bus services, PAM, ports]
+    askr_app[askr-app: D-Bus services, PAM, pinentry, ports]
     askr_core[askr-core: domain, crypto, dialog state, no IO]
 
     askr --> askr_app
@@ -60,12 +60,12 @@ flowchart TD
 
 | Concern | Owner | Never in |
 | ------- | ----- | -------- |
-| Domain rules, types, `[sx-aes-1]` crypto, password strength, dialog state machine, theme data | `askr-core` | anything with IO, D-Bus, Wayland or UI rendering |
+| Domain rules, types, `[sx-aes-1]` crypto, Assuan wire format, password strength, dialog state machine, theme data | `askr-core` | anything with IO, D-Bus, Wayland or UI rendering |
 | Look and reusable prompt widgets rendered onto an in-memory pixel canvas | `askr-gui-ui` | never sees `askr-core`, `askr-app` or Wayland |
 | Wayland layer-shell overlay, SHM buffers, HiDPI scaling, keyboard/pointer/clipboard events | `askr-wayland` | never sees `askr-core`, `askr-app` or rendering |
-| Use cases, process hardening, clock, `org.gnome.keyring.SystemPrompter` service, polkit agent | `askr-app` | never parses CLI/config or draws pixels |
-| Binaries (`askr-keyring`, `askr-polkit`, `askr-demo`), CLI, TOML config/theme, settings, logger, UI loop | `askr` | libraries |
+| Use cases, process hardening, clock, `org.gnome.keyring.SystemPrompter` service, polkit agent, pinentry server | `askr-app` | never parses CLI/config or draws pixels |
+| Binaries (`askr-keyring`, `askr-polkit`, `askr-pinentry`, `askr-demo`), CLI, TOML config/theme, settings, logger, UI loop | `askr` | libraries |
 
 **Headless first**: everything the project does runs without a Wayland compositor (core
-state machine, crypto, D-Bus keyring service, polkit PAM conversation, pixel-canvas
-rendering, and dialog loop over fake display ports).
+state machine, crypto, D-Bus keyring service, polkit PAM conversation, pinentry server,
+pixel-canvas rendering, and dialog loop over fake display ports).

@@ -103,3 +103,94 @@ fn conversation_runner_drives_pam_prompt_and_sends_reply() {
     );
     assert!(closed.load(Ordering::SeqCst));
 }
+
+#[cfg(feature = "pinentry")]
+mod pinentry {
+    use askr_wayland::{Waker, WaylandError};
+
+    use super::*;
+
+    /// A display on which nothing happens until it is woken.
+    struct IdleDisplay {
+        wake: mpsc::Sender<()>,
+        woken: mpsc::Receiver<()>,
+    }
+
+    impl DisplayPort for IdleDisplay {
+        fn waker(&self) -> Waker {
+            let wake = self.wake.clone();
+            Waker::new(move || {
+                let _ = wake.send(());
+            })
+        }
+
+        fn next_event(&mut self) -> Result<PlatformEvent, WaylandError> {
+            self.woken.recv().expect("the display holds a sender");
+            Ok(PlatformEvent::Wake)
+        }
+
+        fn present(&mut self, _: FrameSlice<'_>) -> Result<(), WaylandError> {
+            Ok(())
+        }
+
+        fn set_cursor(&mut self, _: CursorKind) {}
+
+        fn close(self) {}
+    }
+
+    #[test]
+    fn expired_watchdog_is_a_timeout() {
+        let (wake, woken) = mpsc::channel();
+        assert_eq!(
+            run_pinentry_on_display(
+                IdleDisplay { wake, woken },
+                PromptSpec::unlock("Unlock", None),
+                &Theme::default(),
+                Duration::ZERO,
+            ),
+            Err(PinentryFailure::TimedOut)
+        );
+    }
+
+    #[test]
+    fn escape_is_a_cancel_not_a_timeout() {
+        let display = ScriptedDisplay::new([PlatformEvent::Key {
+            action: KeyAction::Escape,
+            modifiers: KeyModifiers::default(),
+        }]);
+        assert_eq!(
+            run_pinentry_on_display(
+                display,
+                PromptSpec::unlock("Unlock", None),
+                &Theme::default(),
+                Duration::from_secs(3600),
+            ),
+            Ok(PromptOutcome::Cancelled)
+        );
+    }
+
+    #[test]
+    fn reject_button_reaches_the_client() {
+        let key = |action| PlatformEvent::Key {
+            action,
+            modifiers: KeyModifiers::default(),
+        };
+        let display = ScriptedDisplay::new([
+            PlatformEvent::Configure {
+                width: 800,
+                height: 600,
+                scale: 1.0,
+            },
+            key(KeyAction::Tab),
+            key(KeyAction::Enter),
+        ]);
+        let spec = PromptSpec {
+            reject_label: Some("No".into()),
+            ..PromptSpec::confirm("Trust?", None)
+        };
+        assert_eq!(
+            run_pinentry_on_display(display, spec, &Theme::default(), Duration::from_secs(3600)),
+            Ok(PromptOutcome::Rejected)
+        );
+    }
+}

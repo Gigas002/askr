@@ -2,25 +2,27 @@
 
 ## Goal
 
-A lightweight, Wayland-native keyring prompter and polkit authentication agent written in
-Rust, inspired by `psst`, `oo7`, and `polkit-waycrate`, rendered on CPU with `vello_cpu`
+A lightweight, Wayland-native keyring prompter, polkit authentication agent and GnuPG
+pinentry written in Rust, inspired by `psst`, `oo7`, and `polkit-waycrate`, rendered on CPU with `vello_cpu`
 and `parley` over `smithay-client-toolkit` (`wlr-layer-shell`). Done means `askr-keyring`,
-`askr-polkit`, and `askr-demo` build cleanly at all three Cargo feature levels, pass every
+`askr-polkit`, `askr-pinentry`, and `askr-demo` build cleanly at all three Cargo feature levels, pass every
 quality gate and stress run, handle both `oo7-daemon` and `gnome-keyring-daemon` prompts
 plus polkit PAM conversations (password, FIDO2/touch info wait, retries, multi-user
-switching), and ship with tested examples, systemd user units, and an audit report.
+switching) and `gpg-agent` requests, and ship with tested examples, systemd user units, and an audit report.
 
 ## Decisions
 
 Asked (2026-12-24, in the QA selector):
 
 - **License**: `GPL-3.0-only` across the workspace (compatible with `zbus-polkit-agent`).
-- **Binaries**: Separate binaries — `askr-keyring`, `askr-polkit`, and `askr-demo`.
+- **Binaries**: Separate binaries — `askr-keyring`, `askr-polkit`, and `askr-demo`; since
+  2026-12-25 also `askr-pinentry`.
 - **Config & theming**: TOML (`~/.config/askr/config.toml` + optional `theme.toml`), strict
   `deny_unknown_fields`.
 - **Scope (v1)**: Keyring prompter (`org.gnome.keyring.SystemPrompter` authorizing both
   `oo7-daemon` and `gnome-keyring-daemon`) + Polkit authentication agent (PAM password,
-  info/FIDO2 touch wait, retries, multi-user identity selector); no GPG pinentry in v1.
+  info/FIDO2 touch wait, retries, multi-user identity selector); no GPG pinentry in v1 (added after
+  it, milestone 7).
 - **Repository & branch**: `/home/gigas/Documents/repos/askr` bootstrapped from
   `rust-template` on `master`.
 
@@ -36,7 +38,8 @@ hardening via `rustix`; single `zbus` 6 across both keyring and polkit backends.
 ```text
 askr-keyring [--config PATH | --no-config] [--theme PATH] [--log-level LEVEL] [--log-file PATH] [--timeout SECS]
 askr-polkit  [--config PATH | --no-config] [--theme PATH] [--log-level LEVEL] [--log-file PATH] [--timeout SECS]
-askr-demo    [--config PATH | --no-config] [--theme PATH] [--mode unlock|new|confirm|polkit|touch] [--log-level LEVEL] [--log-file PATH] [--timeout SECS]
+askr-pinentry [--config PATH | --no-config] [--theme PATH] [--log-level LEVEL] [--log-file PATH] [--timeout SECS]
+askr-demo    [--config PATH | --no-config] [--theme PATH] [--mode unlock|new|confirm|trust|message|polkit|touch] [--log-level LEVEL] [--log-file PATH] [--timeout SECS]
 ```
 
 **Config** (`~/.config/askr/config.toml`, all optional; `examples/config.toml`)
@@ -57,7 +60,8 @@ askr-demo    [--config PATH | --no-config] [--theme PATH] [--mode unlock|new|con
 reveal icon, strength bar, checkbox, buttons, banners, and hint styles.
 
 **Output**: `askr-keyring` and `askr-polkit` run as background session daemons (diagnostics
-on stderr or `--log-file`, nothing on stdout). `askr-demo` opens a preview dialog and
+on stderr or `--log-file`, nothing on stdout). `askr-pinentry` is started by `gpg-agent` and
+speaks the Assuan protocol on stdin and stdout. `askr-demo` opens a preview dialog and
 prints the outcome summary (redacting secrets) on stdout.
 **Exit codes**: `0` success, `1` runtime/D-Bus/Wayland failure, `2` bad usage or config.
 
@@ -70,11 +74,11 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 
 | Crate | Module | Responsibility |
 | ----- | ------ | -------------- |
-| `askr-core` | `error/` `secret/` `secret_exchange/` `theme/` `prompt/` `dialog/` `caller/` | Domain types, zeroized secrets, `[sx-aes-1]` DH/AES crypto, strength meter, theme parsing, pure Elm dialog state machine & view model, caller allow-list |
+| `askr-core` | `error/` `secret/` `secret_exchange/` `theme/` `prompt/` `dialog/` `caller/` `assuan/` | Domain types, zeroized secrets, `[sx-aes-1]` DH/AES crypto, Assuan wire format, strength meter, theme parsing, pure Elm dialog state machine & view model, caller allow-list |
 | `askr-gui-ui` | `error/` `tokens/` `atoms/` `molecules/` | `vello_cpu` + `parley` design system: BGRA canvas, wrapped/single-line text, vector icons, field, checkbox, buttons, banners, strength bar, identity pills, centered card + hit regions |
 | `askr-wayland` | `error/` `event/` `port/` `overlay/` | `smithay-client-toolkit` 0.21 `wlr-layer-shell` overlay, double-buffered SHM pool, HiDPI fractional/integer scale, XKB keyboard + repeat, pointer + cursor shape, clipboard paste, external cancel wakeup |
-| `askr-app` | `error/` `clock/` `hardening/` `prompter/` `keyring/` `polkit/` | `Clock` port, safe `rustix` hardening, `PromptUi`/`ConversationUi` ports, `org.gnome.keyring.SystemPrompter` service (`zbus 6`), polkit agent (`zbus-polkit-agent 0.6`) |
-| `askr` | `cli/` `config/` `settings/` `logger/` `error/` `runner/` `bin/askr-{keyring,polkit,demo}/` | Thin binaries, TOML config/theme loading, settings resolution, tracing setup, Wayland+vello dialog loop implementing `PromptUi`/`ConversationUi` |
+| `askr-app` | `error/` `clock/` `hardening/` `prompter/` `keyring/` `polkit/` `pinentry/` | `Clock` port, safe `rustix` hardening, `PromptUi`/`ConversationUi`/`PinentryUi` ports, `org.gnome.keyring.SystemPrompter` service (`zbus 6`), polkit agent (`zbus-polkit-agent 0.6`), pinentry server |
+| `askr` | `cli/` `config/` `settings/` `logger/` `error/` `runner/` `bin/askr-{keyring,polkit,pinentry,demo}/` | Thin binaries, TOML config/theme loading, settings resolution, tracing setup, Wayland+vello dialog loop implementing the UI ports |
 
 **Dialog visual layout** (inspired by `psst`):
 
@@ -102,7 +106,8 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 ```
 
 **Features**:
-- `askr-app` and `askr`: `default = ["keyring", "polkit"]`; `keyring` (optional `zbus`,
+- `askr-app` and `askr`: `default = ["keyring", "pinentry", "polkit"]`; `pinentry` (no
+  dependencies); `keyring` (optional `zbus`,
   `tokio`, `futures-util`); `polkit` (optional `zbus-polkit-agent`, `tokio`).
 - `--no-default-features` compiles `askr-core`, `askr-gui-ui`, `askr-wayland`, `askr-app`
   (core/ports/hardening), and `askr-demo` with zero D-Bus/systemd dependencies.
@@ -136,6 +141,12 @@ See [crates/README.md](../crates/README.md) for the crate graph and dependency r
 
 ### 6. Verification, audit & release prep
 - [x] 6.1 Verify release binaries in a scratch `HOME`, run `scripts/stress.sh 20`, audit into `docs/AUDIT.md`, write `CHANGELOG.md`, run full `scripts/gates.sh`.
+
+### 7. Pinentry (`askr-pinentry`)
+- [x] 7.1 Dialog: reject button, one-button messages, mismatch text and initial focus from the caller.
+- [x] 7.2 `askr-core` `assuan/`: command lines, percent-escaping, data lines, GnuPG error codes.
+- [x] 7.3 `askr-app` `pinentry/`: server over byte streams with the `PinentryUi` port, tested on scripted sessions.
+- [x] 7.4 `askr-pinentry` binary, timeouts, docs, release archive.
 
 ## Progress
 

@@ -21,3 +21,22 @@ fn parses_demo_keyring_and_polkit_flags() {
 fn config_and_no_config_conflict() {
     assert!(DemoCli::try_parse_from(["askr-demo", "--config", "a.toml", "--no-config"]).is_err());
 }
+
+#[test]
+fn pinentry_accepts_the_options_of_other_pinentries() {
+    let pe = PinentryCli::try_parse_from([
+        "askr-pinentry",
+        "--display",
+        ":0",
+        "--ttyname=/dev/pts/1",
+        "--lc-ctype",
+        "en_US.UTF-8",
+        "-g",
+        "--timeout",
+        "30",
+    ])
+    .unwrap();
+    assert_eq!(pe.ignored.display.as_deref(), Some(":0"));
+    assert!(pe.ignored.no_global_grab);
+    assert_eq!(pe.common.timeout, Some(30));
+}
