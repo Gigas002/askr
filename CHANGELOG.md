@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - `askr-pinentry`: Wayland layer-shell pinentry for `gpg-agent` over the Assuan protocol
