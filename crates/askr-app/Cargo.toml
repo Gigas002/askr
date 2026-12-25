@@ -3,15 +3,17 @@ name = "askr-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "askr's use cases and ports: hardening, clock, keyring prompter (zbus), and polkit agent (zbus-polkit-agent)"
+description = "askr's use cases and ports: hardening, clock, keyring prompter (zbus), polkit agent (zbus-polkit-agent), and pinentry server"
 keywords.workspace = true
 repository.workspace = true
 publish = false
 
 [features]
-default = ["keyring", "polkit"]
+default = ["keyring", "pinentry", "polkit"]
 # org.gnome.keyring.SystemPrompter D-Bus service (works with oo7-daemon and gnome-keyring-daemon).
 keyring = ["dep:futures-util", "dep:tokio", "dep:zbus"]
+# Pinentry server for gpg-agent, over the Assuan protocol.
+pinentry = []
 # PolicyKit1 authentication agent via zbus-polkit-agent.
 polkit = ["dep:tokio", "dep:zbus-polkit-agent"]
 
