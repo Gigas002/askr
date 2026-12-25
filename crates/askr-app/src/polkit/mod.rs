@@ -142,16 +142,9 @@ pub fn build_polkit_spec(
         mode: PromptMode::Waiting,
         heading: "Authentication required".to_owned(),
         description: (!description.is_empty()).then_some(description),
-        warning: None,
-        info_lines: Vec::new(),
-        placeholder: "Password".to_owned(),
-        repeat_placeholder: String::new(),
         continue_label: "Authenticate".to_owned(),
-        cancel_label: "Cancel".to_owned(),
-        choice_label: None,
-        initial_choice: false,
         identities,
-        selected_identity: 0,
+        ..PromptSpec::unlock("", None)
     }
 }
 

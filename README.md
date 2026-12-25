@@ -14,8 +14,8 @@ and [`polkit-waycrate`](https://github.com/waycrate/polkit-waycrate).
 - **`askr-polkit`**: registers a PolicyKit1 authentication agent via `zbus-polkit-agent` 0.6
   (`zbus` 6) supporting PAM password prompts, echoed prompts, FIDO2/hardware-key touch waits,
   retries, and multi-user identity switching.
-- **`askr-demo`**: previews all prompt layouts (`unlock`, `new`, `confirm`, `polkit`, `touch`)
-  and custom themes on Wayland.
+- **`askr-demo`**: previews all prompt layouts (`unlock`, `new`, `confirm`, `trust`,
+  `message`, `polkit`, `touch`) and custom themes on Wayland.
 - **Minimalist & CPU-rendered**: barebones `tofi-rs`/`abar`-style bordered box and pure
   typography (`vello_cpu` + `parley`, zero icons/images/shadows) over `wlr-layer-shell`
   with exclusive keyboard interactivity, HiDPI fractional/integer scaling, clipboard paste
@@ -62,6 +62,8 @@ Preview prompt layouts and custom themes:
 askr-demo --mode unlock
 askr-demo --mode new
 askr-demo --mode confirm
+askr-demo --mode trust
+askr-demo --mode message
 askr-demo --mode polkit
 askr-demo --mode touch
 ```

@@ -173,3 +173,107 @@ fn pam_conversation_transitions_between_waiting_info_error_and_prompt() {
     dialog.set_waiting();
     assert!(dialog.view_model().primary_field.is_none());
 }
+
+#[test]
+fn reject_button_is_distinct_from_cancel_by_keyboard_and_pointer() {
+    let spec = PromptSpec {
+        reject_label: Some("No".into()),
+        ..PromptSpec::confirm("Trust this CA?", None)
+    };
+    let mut dialog = DialogState::new(spec.clone());
+    assert_eq!(dialog.view_model().reject_label.as_deref(), Some("No"));
+
+    let mut order = Vec::new();
+    for _ in 0..3 {
+        order.push(dialog.focus());
+        dialog.handle(key(KeyCode::Tab));
+    }
+    assert_eq!(
+        order,
+        [
+            FocusTarget::ConfirmButton,
+            FocusTarget::RejectButton,
+            FocusTarget::CancelButton,
+        ]
+    );
+
+    for press in [KeyCode::Enter, KeyCode::Space] {
+        let mut dialog = DialogState::new(spec.clone());
+        dialog.handle(key(KeyCode::Tab));
+        assert_eq!(
+            dialog.handle(key(press)),
+            DialogCommand::Complete(PromptOutcome::Rejected)
+        );
+    }
+
+    let mut dialog = DialogState::new(spec.clone());
+    dialog.handle(DialogEvent::PointerDown(Some(HitTarget::RejectButton)));
+    assert_eq!(
+        dialog.handle(DialogEvent::PointerUp(Some(HitTarget::RejectButton))),
+        DialogCommand::Complete(PromptOutcome::Rejected)
+    );
+
+    let mut dialog = DialogState::new(spec);
+    assert_eq!(
+        dialog.handle(key(KeyCode::Escape)),
+        DialogCommand::Complete(PromptOutcome::Cancelled)
+    );
+}
+
+#[test]
+fn reject_label_is_only_offered_when_confirming() {
+    let mut dialog = DialogState::new(PromptSpec {
+        reject_label: Some("No".into()),
+        ..PromptSpec::unlock("Unlock", None)
+    });
+    assert_eq!(dialog.view_model().reject_label, None);
+    dialog.handle(key(KeyCode::Tab));
+    assert_eq!(dialog.focus(), FocusTarget::CancelButton);
+}
+
+#[test]
+fn message_has_a_single_button() {
+    let mut dialog = DialogState::new(PromptSpec::message("Note", Some("Use the keypad".into())));
+    let vm = dialog.view_model();
+    assert_eq!(vm.confirm_label.as_deref(), Some("OK"));
+    assert_eq!(vm.cancel_label, None);
+    assert!(vm.primary_field.is_none());
+
+    dialog.handle(key(KeyCode::Tab));
+    assert_eq!(dialog.focus(), FocusTarget::ConfirmButton);
+    assert_eq!(
+        dialog.handle(key(KeyCode::Enter)),
+        DialogCommand::Complete(PromptOutcome::Submitted {
+            secret: None,
+            choice: false,
+        })
+    );
+}
+
+#[test]
+fn focus_cancel_makes_enter_cancel() {
+    let mut dialog = DialogState::new(PromptSpec {
+        focus_cancel: true,
+        ..PromptSpec::confirm("Delete key?", None)
+    });
+    assert_eq!(
+        dialog.handle(key(KeyCode::Enter)),
+        DialogCommand::Complete(PromptOutcome::Cancelled)
+    );
+}
+
+#[test]
+fn mismatch_shows_the_message_of_the_spec() {
+    let mut dialog = DialogState::new(PromptSpec {
+        mismatch_message: "does not match - try again".into(),
+        ..PromptSpec::new_password("New", None)
+    });
+    dialog.handle(key(KeyCode::Char('a')));
+    dialog.handle(key(KeyCode::Enter));
+    dialog.handle(key(KeyCode::Char('b')));
+    dialog.handle(key(KeyCode::Enter));
+    assert_eq!(
+        dialog.view_model().error_banner.as_deref(),
+        Some("does not match - try again")
+    );
+}

@@ -25,7 +25,9 @@ fn sample_props() -> PromptProps {
         choice: Some(("Automatically unlock in the future".to_owned(), true, false)),
         identities: vec!["alice".to_owned(), "root".to_owned()],
         selected_identity: 0,
-        cancel_label: "Cancel".to_owned(),
+        reject_label: Some("No".to_owned()),
+        reject_focused: false,
+        cancel_label: Some("Cancel".to_owned()),
         cancel_focused: false,
         confirm_label: Some("Unlock".to_owned()),
         confirm_focused: false,
@@ -54,6 +56,7 @@ fn prompt_renders_and_hit_tests_every_control() {
         HitId::Choice,
         HitId::IdentityOption(0),
         HitId::IdentityOption(1),
+        HitId::RejectButton,
         HitId::CancelButton,
         HitId::ConfirmButton,
     ] {
@@ -90,4 +93,21 @@ fn prompt_renders_at_hidpi_fractional_scale_and_with_backdrop() {
     assert_eq!(frame.height, 900);
     // Backdrop fills the corner pixel.
     assert_eq!(frame.data[3], 0x60);
+}
+
+#[test]
+fn actions_without_a_label_are_neither_drawn_nor_hit() {
+    let mut engine = TextEngine::new();
+    let mut props = sample_props();
+    props.reject_label = None;
+    props.cancel_label = None;
+
+    let (_, regions) =
+        render_prompt(&mut engine, &ThemeTokens::default(), &props, 1280, 720, 1.0).unwrap();
+    assert!(regions.iter().any(|r| r.id == HitId::ConfirmButton));
+    assert!(
+        !regions
+            .iter()
+            .any(|r| matches!(r.id, HitId::RejectButton | HitId::CancelButton))
+    );
 }

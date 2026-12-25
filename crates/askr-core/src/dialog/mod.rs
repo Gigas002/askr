@@ -25,6 +25,8 @@ pub enum FocusTarget {
     ConfirmField,
     /// Optional boolean choice checkbox.
     Choice,
+    /// Optional reject ("no") button.
+    RejectButton,
     /// Cancel button.
     CancelButton,
     /// Primary submit/confirm button.
@@ -42,6 +44,8 @@ pub enum HitTarget {
     Choice,
     /// Identity selector entry at `index`.
     IdentityOption(usize),
+    /// Optional reject ("no") action.
+    RejectButton,
     /// Cancel action.
     CancelButton,
     /// Primary confirm/unlock/authenticate action.
@@ -159,8 +163,12 @@ pub struct DialogViewModel {
     pub identities: Vec<IdentityOption>,
     /// Selected identity index.
     pub selected_identity: usize,
-    /// Cancel action label.
-    pub cancel_label: String,
+    /// Reject action label, if the prompt offers one.
+    pub reject_label: Option<String>,
+    /// Whether reject currently has keyboard focus.
+    pub reject_focused: bool,
+    /// Cancel action label (`None` in [`PromptMode::Message`]).
+    pub cancel_label: Option<String>,
     /// Whether cancel currently has keyboard focus.
     pub cancel_focused: bool,
     /// Confirm action label (`None` in [`PromptMode::Waiting`]).
@@ -368,7 +376,8 @@ impl DialogState {
     pub fn new(spec: PromptSpec) -> Self {
         let focus = match spec.mode {
             PromptMode::Password { .. } => FocusTarget::PrimaryField,
-            PromptMode::Confirm => FocusTarget::ConfirmButton,
+            PromptMode::Confirm if spec.focus_cancel => FocusTarget::CancelButton,
+            PromptMode::Confirm | PromptMode::Message => FocusTarget::ConfirmButton,
             PromptMode::Waiting => FocusTarget::CancelButton,
         };
         let choice = spec.initial_choice;
@@ -480,6 +489,9 @@ impl DialogState {
                 self.choice = !self.choice;
                 return DialogCommand::Redraw;
             }
+            KeyCode::Space if self.focus == FocusTarget::RejectButton => {
+                return DialogCommand::Complete(PromptOutcome::Rejected);
+            }
             KeyCode::Space if self.focus == FocusTarget::CancelButton => {
                 self.primary.clear();
                 self.confirm.clear();
@@ -565,7 +577,9 @@ impl DialogState {
                     DialogCommand::None
                 }
             }
-            Some(HitTarget::CancelButton | HitTarget::ConfirmButton) => DialogCommand::Redraw,
+            Some(HitTarget::RejectButton | HitTarget::CancelButton | HitTarget::ConfirmButton) => {
+                DialogCommand::Redraw
+            }
             Some(HitTarget::Backdrop) | None => DialogCommand::None,
         }
     }
@@ -578,6 +592,9 @@ impl DialogState {
                 self.confirm.clear();
                 DialogCommand::Complete(PromptOutcome::Cancelled)
             }
+            (Some(HitTarget::RejectButton), Some(HitTarget::RejectButton)) => {
+                DialogCommand::Complete(PromptOutcome::Rejected)
+            }
             (Some(HitTarget::ConfirmButton), Some(HitTarget::ConfirmButton)) => self.submit(),
             (Some(_), _) => DialogCommand::Redraw,
             (None, _) => DialogCommand::None,
@@ -586,6 +603,7 @@ impl DialogState {
 
     fn activate_enter(&mut self) -> DialogCommand {
         match self.focus {
+            FocusTarget::RejectButton => DialogCommand::Complete(PromptOutcome::Rejected),
             FocusTarget::CancelButton => {
                 self.primary.clear();
                 self.confirm.clear();
@@ -615,16 +633,25 @@ impl DialogState {
                     choice: self.choice,
                 })
             }
-            PromptMode::Confirm => DialogCommand::Complete(PromptOutcome::Submitted {
-                secret: None,
-                choice: self.choice,
-            }),
+            PromptMode::Confirm | PromptMode::Message => {
+                DialogCommand::Complete(PromptOutcome::Submitted {
+                    secret: None,
+                    choice: self.choice,
+                })
+            }
             PromptMode::Waiting => DialogCommand::None,
         }
     }
 
     fn has_confirm_field(&self) -> bool {
         matches!(self.spec.mode, PromptMode::Password { confirm: true, .. })
+    }
+
+    fn reject_label(&self) -> Option<&String> {
+        self.spec
+            .reject_label
+            .as_ref()
+            .filter(|_| self.spec.mode == PromptMode::Confirm)
     }
 
     fn active_buffer_mut(&mut self) -> Option<&mut SecretBuffer> {
@@ -648,7 +675,12 @@ impl DialogState {
         if self.spec.choice_label.is_some() && !matches!(self.spec.mode, PromptMode::Waiting) {
             ring.push(FocusTarget::Choice);
         }
-        ring.push(FocusTarget::CancelButton);
+        if self.reject_label().is_some() {
+            ring.push(FocusTarget::RejectButton);
+        }
+        if self.spec.mode != PromptMode::Message {
+            ring.push(FocusTarget::CancelButton);
+        }
         if !matches!(self.spec.mode, PromptMode::Waiting) {
             ring.push(FocusTarget::ConfirmButton);
         }
@@ -709,11 +741,11 @@ impl DialogState {
                 });
                 (Some(primary), confirm_vm, strength_vm)
             }
-            PromptMode::Confirm | PromptMode::Waiting => (None, None, None),
+            PromptMode::Confirm | PromptMode::Message | PromptMode::Waiting => (None, None, None),
         };
 
         let error_banner = if self.mismatch {
-            Some("Passwords do not match.".to_owned())
+            Some(self.spec.mismatch_message.clone())
         } else {
             self.spec.warning.clone()
         };
@@ -749,7 +781,10 @@ impl DialogState {
                 Vec::new()
             },
             selected_identity: self.spec.selected_identity,
-            cancel_label: self.spec.cancel_label.clone(),
+            reject_label: self.reject_label().cloned(),
+            reject_focused: self.focus == FocusTarget::RejectButton,
+            cancel_label: (self.spec.mode != PromptMode::Message)
+                .then(|| self.spec.cancel_label.clone()),
             cancel_focused: self.focus == FocusTarget::CancelButton,
             confirm_label,
             confirm_focused: self.focus == FocusTarget::ConfirmButton,

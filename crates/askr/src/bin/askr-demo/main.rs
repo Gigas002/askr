@@ -57,6 +57,7 @@ fn run(cli: DemoCli) -> Result<(), FrontendError> {
             secret: None,
             choice,
         } => format!("confirmed (choice={choice})"),
+        PromptOutcome::Rejected => "rejected".to_owned(),
         PromptOutcome::Cancelled => "cancelled".to_owned(),
         PromptOutcome::SwitchIdentity(idx) => format!("switch-identity ({idx})"),
     };
@@ -95,6 +96,22 @@ fn build_demo_spec(mode: DemoMode) -> PromptSpec {
         DemoMode::Confirm => PromptSpec::confirm(
             "Confirm Keyring Access",
             Some("Allow this application to read secrets from the “Default” keyring?".to_owned()),
+        ),
+        DemoMode::Trust => {
+            let mut spec = PromptSpec::confirm(
+                "Confirmation required",
+                Some(
+                    "Do you ultimately trust “Example Root CA” to correctly certify user certificates?"
+                        .to_owned(),
+                ),
+            );
+            spec.continue_label = "Yes".to_owned();
+            spec.reject_label = Some("No".to_owned());
+            spec
+        }
+        DemoMode::Message => PromptSpec::message(
+            "Message",
+            Some("Please use the smartcard reader's keypad for input.".to_owned()),
         ),
         DemoMode::Polkit => {
             let mut spec = PromptSpec::unlock(

@@ -83,6 +83,10 @@ pub enum DemoMode {
     New,
     /// Simple confirm/cancel prompt without a password field.
     Confirm,
+    /// Three-way yes/no/cancel question.
+    Trust,
+    /// Message with a single acknowledge button.
+    Message,
     /// Polkit prompt with multi-user identity selector and error banner.
     Polkit,
     /// FIDO2 / hardware security key touch waiting state.

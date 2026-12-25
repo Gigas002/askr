@@ -63,6 +63,7 @@ fn to_hit_id(target: HitTarget) -> Option<HitId> {
         HitTarget::ConfirmField => Some(HitId::ConfirmField),
         HitTarget::Choice => Some(HitId::Choice),
         HitTarget::IdentityOption(i) => Some(HitId::IdentityOption(i)),
+        HitTarget::RejectButton => Some(HitId::RejectButton),
         HitTarget::CancelButton => Some(HitId::CancelButton),
         HitTarget::ConfirmButton => Some(HitId::ConfirmButton),
         HitTarget::Backdrop => None,
@@ -75,6 +76,7 @@ fn from_hit_id(id: Option<HitId>) -> Option<HitTarget> {
         HitId::ConfirmField => HitTarget::ConfirmField,
         HitId::Choice => HitTarget::Choice,
         HitId::IdentityOption(i) => HitTarget::IdentityOption(i),
+        HitId::RejectButton => HitTarget::RejectButton,
         HitId::CancelButton => HitTarget::CancelButton,
         HitId::ConfirmButton => HitTarget::ConfirmButton,
     })
@@ -84,7 +86,11 @@ fn cursor_for_hit(hit: Option<HitId>) -> CursorKind {
     match hit {
         Some(HitId::PrimaryField | HitId::ConfirmField) => CursorKind::Text,
         Some(
-            HitId::Choice | HitId::IdentityOption(_) | HitId::CancelButton | HitId::ConfirmButton,
+            HitId::Choice
+            | HitId::IdentityOption(_)
+            | HitId::RejectButton
+            | HitId::CancelButton
+            | HitId::ConfirmButton,
         ) => CursorKind::Pointer,
         None => CursorKind::Default,
     }
@@ -145,6 +151,8 @@ pub fn view_model_to_prompt_props(vm: &DialogViewModel) -> PromptProps {
         choice: vm.choice.clone(),
         identities: vm.identities.iter().map(|i| i.username.clone()).collect(),
         selected_identity: vm.selected_identity,
+        reject_label: vm.reject_label.clone(),
+        reject_focused: vm.reject_focused,
         cancel_label: vm.cancel_label.clone(),
         cancel_focused: vm.cancel_focused,
         confirm_label: vm.confirm_label.clone(),
@@ -436,7 +444,7 @@ pub fn run_conversation_on_display<D: DisplayPort>(
                 dialog.set_selected_identity(idx);
                 let _ = channel.replies.send(ConversationReply::SwitchIdentity(idx));
             }
-            DialogCommand::Complete(PromptOutcome::Cancelled)
+            DialogCommand::Complete(PromptOutcome::Cancelled | PromptOutcome::Rejected)
             | DialogCommand::Complete(PromptOutcome::Submitted { secret: None, .. }) => {
                 let _ = channel.replies.send(ConversationReply::Cancel);
                 break Ok(());
