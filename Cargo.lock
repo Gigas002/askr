@@ -71,7 +71,7 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "askr"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "askr-app",
  "askr-core",
@@ -90,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "askr-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "askr-core",
  "futures-util",
@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "askr-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes",
  "base64",
@@ -120,7 +120,7 @@ dependencies = [
 
 [[package]]
 name = "askr-gui-ui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "parley",
  "thiserror",
@@ -130,7 +130,7 @@ dependencies = [
 
 [[package]]
 name = "askr-wayland"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "smithay-client-toolkit",
  "thiserror",
